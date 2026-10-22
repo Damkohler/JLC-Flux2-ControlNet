@@ -91,6 +91,10 @@ from .nodes.jlc_conditional_save_image_node import (
     JLCConditionalSaveImage,
 )
 
+from .nodes.jlc_runtime_vram_safety_gate_node import (
+    JLCRuntimeVRAMSafetyGate,
+)
+
 
 __version__ = JLC_FLUX2_CONTROLNET_VERSION
 
@@ -115,6 +119,7 @@ NODE_CLASS_MAPPINGS = {
     "JLCFlux2InpaintContextCachePrep": JLCFlux2InpaintContextCachePrep,
     "JLCFlux2ConditioningCachePrep": JLCFlux2ConditioningCachePrep,
     "JLCConditionalSaveImage": JLCConditionalSaveImage,
+    "JLCRuntimeVRAMSafetyGate": JLCRuntimeVRAMSafetyGate,
 }
 
 
@@ -143,6 +148,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "JLCFlux2InpaintContextCachePrep": "\u2003JLC Flux2 Inpaint Context Cache - Experimental",
     "JLCFlux2ConditioningCachePrep": "\u2003JLC Flux2 Conditioning Cache Prep",
     "JLCConditionalSaveImage": "\u2003JLC Conditional Save Image",
+    "JLCRuntimeVRAMSafetyGate": "\u2003JLC Runtime VRAM Safety Gate - Experimental",
 }
 
 

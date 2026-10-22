@@ -145,16 +145,6 @@ function notifyBlocked(names) {
     window.alert(message);
 }
 
-function syncInputLinkSlots(node) {
-    if (!node.inputs || !node.graph?.links) return;
-    for (let slot = 0; slot < node.inputs.length; slot++) {
-        const linkId = node.inputs[slot]?.link;
-        if (linkId === null || linkId === undefined) continue;
-        const link = node.graph.links[linkId];
-        if (link) link.target_slot = slot;
-    }
-}
-
 function reconcileInputs(node) {
     if (!node.inputs) node.inputs = [];
     const layout = desiredLayout(node);
@@ -183,25 +173,9 @@ function reconcileInputs(node) {
         }
     }
 
-    const fixedInputs = node.inputs.filter((input) => !isManagedInput(input.name));
-    const managedByName = new Map(
-        node.inputs
-            .filter((input) => isManagedInput(input.name))
-            .map((input) => [input.name, input])
-    );
-
-    // When geometry is required, intentionally place Empty Flux2 Latent above VAE.
-    const emptyLatent = managedByName.get(EMPTY_LATENT_NAME);
-    const remainingManaged = layout.names
-        .filter((name) => name !== EMPTY_LATENT_NAME)
-        .map((name) => managedByName.get(name))
-        .filter(Boolean);
-    node.inputs = [
-        ...(emptyLatent ? [emptyLatent] : []),
-        ...fixedInputs,
-        ...remainingManaged,
-    ];
-    syncInputLinkSlots(node);
+    // Preserve surviving socket order. Modern LiteGraph derives input.link from
+    // its current index; reordering first loses the socket-to-link association.
+    // addInput/removeInput own the corresponding topology updates.
 
     const refWidget = widget(node, REFERENCE_WIDGET);
     const controlWidget = widget(node, CONTROL_WIDGET);
@@ -263,12 +237,13 @@ function install(node) {
 
     hideConnectionContractWidget(node);
 
+    let configured = false;
     const originalOnConfigure = node.onConfigure;
     node.onConfigure = function () {
+        configured = true;
         const result = originalOnConfigure?.apply(this, arguments);
         requestAnimationFrame(() => {
             hideConnectionContractWidget(this);
-            reconcileInputs(this);
             updateConnectionContract(this);
         });
         return result;
@@ -295,7 +270,9 @@ function install(node) {
 
     requestAnimationFrame(() => {
         hideConnectionContractWidget(node);
-        reconcileInputs(node);
+        // Loading/pasting restores sockets and links through ComfyUI. Do not
+        // let the pending creation callback change that restored layout.
+        if (!configured) reconcileInputs(node);
         updateConnectionContract(node);
     });
 }

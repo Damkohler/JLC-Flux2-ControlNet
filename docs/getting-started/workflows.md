@@ -1,6 +1,6 @@
 # Included Workflows
 
-Release 1.2.0 provides five approved examples covering single and multiple ControlNets, reference images, mask-aware inpainting and optional explicit conditioning cache preparation.
+Release 1.2.0 provides five approved examples covering single and multiple ControlNets, reference images, mask-aware inpainting and optional explicit conditioning cache preparation. These examples remain available on GitHub for v1.2.1; Registry installations download them separately using the links below.
 
 PNG workflow files contain embedded ComfyUI workflow data and can be dragged directly onto the canvas. JSON files are provided for standard loading and source control. The [project README](../../README.md#included-workflows) includes the full-resolution graphs, required input images and generated results for each example.
 
@@ -8,11 +8,11 @@ PNG workflow files contain embedded ComfyUI workflow data and can be dragged dir
 
 | Example | Workflow PNG | Workflow JSON |
 | --- | --- | --- |
-| 01 — Basic ControlNet | [PNG](../../assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.png) | [JSON](../../assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.json) |
-| 02 — Multiple ControlNets | [PNG](../../assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.png) | [JSON](../../assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.json) |
-| 03 — Multiple ControlNets and Reference Images (flagship) | [PNG](../../assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.png) | [JSON](../../assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.json) |
-| 04 — Mask-Aware Inpainting | [PNG](../../assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.png) | [JSON](../../assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.json) |
-| 05 — Explicit Conditioning Cache Preparation (advanced, optional) | [PNG](../../assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.png) | [JSON](../../assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.json) |
+| 01 — Basic ControlNet | [PNG](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.png) | [JSON](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.json) |
+| 02 — Multiple ControlNets | [PNG](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.png) | [JSON](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.json) |
+| 03 — Multiple ControlNets and Reference Images (flagship) | [PNG](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.png) | [JSON](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.json) |
+| 04 — Mask-Aware Inpainting | [PNG](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.png) | [JSON](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.json) |
+| 05 — Explicit Conditioning Cache Preparation (advanced, optional) | [PNG](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.png) | [JSON](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.json) |
 
 Examples 01–04 use ordinary workflow connections. Eligible conditioning is prepared automatically before sampling. Example 05 demonstrates optional explicit preparation and Conditional Save Image.
 

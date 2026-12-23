@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/release-v1.2.0-blue.svg">
+  <img alt="Release" src="https://img.shields.io/badge/release-v1.2.1-blue.svg">
   <img alt="ComfyUI custom nodes" src="https://img.shields.io/badge/ComfyUI-custom%20nodes-2f80ed.svg">
   <img alt="FLUX2 ControlNet" src="https://img.shields.io/badge/FLUX2-ControlNet-6f42c1.svg">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab.svg">
@@ -26,6 +26,8 @@
 The project provides a conventional single-ControlNet Apply path and a **flat, non-recursive Orchestrator** for combining up to four independently configured ControlNet branches through one shared loaded side model, alongside multi-reference conditioning and mask-aware inpainting.
 
 **Version 1.2.0 introduces automatic pre-sampling conditioning preparation and caching for eligible workflows.** Ordinary Apply, Orchestrator, reference-image and inpainting workflows use their usual connections and require no separate cache-preparation branch. Optional explicit preparation remains available for advanced workflow control.
+
+**v1.2.1 is a [packaging maintenance release](RELEASE_NOTES.md)** with the same functional behavior as v1.2.0.
 
 > **Extend FLUX.2 without replacing it.**
 
@@ -57,7 +59,7 @@ The project provides a conventional single-ControlNet Apply path and a **flat, n
 
 ## Included Workflows
 
-Five v1.2.0 examples demonstrate a progression from single-ControlNet pose guidance to combined spatial and reference-image conditioning, mask-aware editing, and optional explicit cache preparation.
+Five v1.2.0 examples demonstrate a progression from single-ControlNet pose guidance to combined spatial and reference-image conditioning, mask-aware editing, and optional explicit cache preparation. They remain available on GitHub. Registry installations of v1.2.1 download the examples separately using the links below.
 
 Start with Example 01, then compare Examples 02–04. Each displayed ComfyUI workflow graph shows the node architecture and can be clicked to open its full-resolution PNG. The PNG contains embedded workflow data and can be dragged directly onto the canvas. JSON workflows and separate generated-result PNGs with embedded workflow data are available via the links beneath each graph.
 
@@ -70,48 +72,48 @@ Copy the linked input images into `ComfyUI/input/` using their original filename
 A starting point for pose-guided image generation. DWPose extracts pose from the base image, and a single JLC Flux2 ControlNet Apply node lets the prompt determine appearance and style.
 
 <p align="center">
-  <a href="assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.png?raw=true"><img src="assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.png" alt="Example 01 ComfyUI workflow node graph" width="100%"></a>
+  <a href="https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.png?raw=true"><img src="https://raw.githubusercontent.com/Damkohler/JLC-Flux2-ControlNet/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.png" alt="Example 01 ComfyUI workflow node graph" width="100%"></a>
 </p>
 
-**Workflow:** [PNG workflow](assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.png) · [JSON workflow](assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.json) · [Generated result (embedded workflow)](assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00001.png)
+**Workflow:** [PNG workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.png) · [JSON workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Basic.json) · [Generated result (embedded workflow)](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00001.png)
 
-**Required input images:** [Base_Image_1.jpg](assets/workflows/Release_1.2.0/inputs/Base_Image_1.jpg)
+**Required input images:** [Base_Image_1.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Base_Image_1.jpg)
 
 ### Example 02 — Multiple ControlNets
 
 Combines DWPose and Depth Anything V2 conditioning derived from the same base image. A single Orchestrator combines the independently configured pose and depth branches through shared ControlNet weights.
 
 <p align="center">
-  <a href="assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.png?raw=true"><img src="assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.png" alt="Example 02 ComfyUI workflow node graph" width="100%"></a>
+  <a href="https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.png?raw=true"><img src="https://raw.githubusercontent.com/Damkohler/JLC-Flux2-ControlNet/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.png" alt="Example 02 ComfyUI workflow node graph" width="100%"></a>
 </p>
 
-**Workflow:** [PNG workflow](assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.png) · [JSON workflow](assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.json) · [Generated result (embedded workflow)](assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00002.png)
+**Workflow:** [PNG workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.png) · [JSON workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-2ctr.json) · [Generated result (embedded workflow)](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00002.png)
 
-**Required input images:** [Base_Image_1.jpg](assets/workflows/Release_1.2.0/inputs/Base_Image_1.jpg)
+**Required input images:** [Base_Image_1.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Base_Image_1.jpg)
 
 ### Example 03 — Multiple ControlNets and Reference Images
 
 **Flagship demonstration.** DWPose and Depth Anything V2 guide spatial composition while four reference images guide the subject's appearance. The Reference Image Orchestrator feeds native FLUX.2 conditioning into the ControlNet Orchestrator, with automatic preparation and reusable conditioning latents. No character-specific LoRA or explicit cache-preparation node is required.
 
 <p align="center">
-  <a href="assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.png?raw=true"><img src="assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.png" alt="Example 03 flagship ComfyUI workflow node graph" width="100%"></a>
+  <a href="https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.png?raw=true"><img src="https://raw.githubusercontent.com/Damkohler/JLC-Flux2-ControlNet/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.png" alt="Example 03 flagship ComfyUI workflow node graph" width="100%"></a>
 </p>
 
-**Workflow:** [PNG workflow](assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.png) · [JSON workflow](assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.json) · [Generated result (embedded workflow)](assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00003.png)
+**Workflow:** [PNG workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.png) · [JSON workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref.json) · [Generated result (embedded workflow)](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00003.png)
 
-**Required input images:** [Base_Image_1.jpg](assets/workflows/Release_1.2.0/inputs/Base_Image_1.jpg) · [Ref_Image_1.jpg](assets/workflows/Release_1.2.0/inputs/Ref_Image_1.jpg) · [Ref_Image_2.jpg](assets/workflows/Release_1.2.0/inputs/Ref_Image_2.jpg) · [Ref_Image_3.jpg](assets/workflows/Release_1.2.0/inputs/Ref_Image_3.jpg) · [Ref_Image_4.jpg](assets/workflows/Release_1.2.0/inputs/Ref_Image_4.jpg)
+**Required input images:** [Base_Image_1.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Base_Image_1.jpg) · [Ref_Image_1.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Ref_Image_1.jpg) · [Ref_Image_2.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Ref_Image_2.jpg) · [Ref_Image_3.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Ref_Image_3.jpg) · [Ref_Image_4.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Ref_Image_4.jpg)
 
 ### Example 04 — Mask-Aware Inpainting
 
 Uses the Inpaint Adapter with DWPose guidance to edit the clothing and guitar of the musician depicted on a concert poster while preserving the surrounding scene as closely as possible. The supplied masked PNG contains the mask in its alpha channel.
 
 <p align="center">
-  <a href="assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.png?raw=true"><img src="assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.png" alt="Example 04 ComfyUI workflow node graph" width="100%"></a>
+  <a href="https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.png?raw=true"><img src="https://raw.githubusercontent.com/Damkohler/JLC-Flux2-ControlNet/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.png" alt="Example 04 ComfyUI workflow node graph" width="100%"></a>
 </p>
 
-**Workflow:** [PNG workflow](assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.png) · [JSON workflow](assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.json) · [Generated result (embedded workflow)](assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00004.png)
+**Workflow:** [PNG workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.png) · [JSON workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux.2-ControlNet-Inpainting-Basic_rel.json) · [Generated result (embedded workflow)](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00004.png)
 
-**Required input images:** [Base_Image_3_Masked.png](assets/workflows/Release_1.2.0/inputs/Base_Image_3_Masked.png) (retain PNG format to preserve its alpha mask).
+**Required input images:** [Base_Image_3_Masked.png](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Base_Image_3_Masked.png) (retain PNG format to preserve its alpha mask).
 
 ## Advanced Workflow — Optional Explicit Conditioning Cache Preparation
 
@@ -120,12 +122,12 @@ Uses the Inpaint Adapter with DWPose guidance to edit the clothing and guitar of
 This advanced example uses JLC Flux2 Conditioning Cache Prep and JLC Conditional Save Image with four reference images and two ControlNet slots (DWPose and DSINE normal-map guidance). It illustrates explicit preparation using matching conditioning images, VAE and sampling geometry. The cache readiness signal selects the inference branch and the default `save_when = TRUE` saves the generated result.
 
 <p align="center">
-  <a href="assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.png?raw=true"><img src="assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.png" alt="Example 05 ComfyUI workflow node graph" width="100%"></a>
+  <a href="https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.png?raw=true"><img src="https://raw.githubusercontent.com/Damkohler/JLC-Flux2-ControlNet/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.png" alt="Example 05 ComfyUI workflow node graph" width="100%"></a>
 </p>
 
-**Workflow:** [PNG workflow](assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.png) · [JSON workflow](assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.json) · [Generated result (embedded workflow)](assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00005.png)
+**Workflow:** [PNG workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.png) · [JSON workflow](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/JLC-Flux2-ControlNet-2ctrl-4ref-Cache.json) · [Generated result (embedded workflow)](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/results/jlc_Flux2_ControlNet_Workflow_00005.png)
 
-**Required input images:** [Base_Image_2.jpg](assets/workflows/Release_1.2.0/inputs/Base_Image_2.jpg) · [Ref_Image_1.jpg](assets/workflows/Release_1.2.0/inputs/Ref_Image_1.jpg) · [Ref_Image_2.jpg](assets/workflows/Release_1.2.0/inputs/Ref_Image_2.jpg) · [Ref_Image_3.jpg](assets/workflows/Release_1.2.0/inputs/Ref_Image_3.jpg) · [Ref_Image_4.jpg](assets/workflows/Release_1.2.0/inputs/Ref_Image_4.jpg)
+**Required input images:** [Base_Image_2.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Base_Image_2.jpg) · [Ref_Image_1.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Ref_Image_1.jpg) · [Ref_Image_2.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Ref_Image_2.jpg) · [Ref_Image_3.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Ref_Image_3.jpg) · [Ref_Image_4.jpg](https://github.com/Damkohler/JLC-Flux2-ControlNet/blob/v1.2.0/assets/workflows/Release_1.2.0/inputs/Ref_Image_4.jpg)
 
 > [!IMPORTANT]
 > Explicit cache preparation is optional. Ordinary qualifying v1.2.0 workflows automatically prepare conditioning before sampling using their usual connections. Example 03 demonstrates multi-ControlNet and reference-image conditioning without a separate cache-preparation branch.

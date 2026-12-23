@@ -17,4 +17,4 @@ Copyright (c) 2026 J. L. Córdova. MIT License.
 SPDX-License-Identifier: MIT
 """
 
-JLC_FLUX2_CONTROLNET_VERSION = "1.2.0"
+JLC_FLUX2_CONTROLNET_VERSION = "1.2.1"

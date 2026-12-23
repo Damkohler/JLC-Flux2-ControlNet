@@ -9,9 +9,9 @@ JLC-Flux2-ControlNet/
 │   └── workflows/
 │       ├── Reddit_Posts/
 │       ├── Release_0.1.0/
-│       ├── Release_1.0.0/
-│       ├── Release_1.0.1/
-│       └── Release_1.1.0/
+│       └── Release_1.2.0/
+│           ├── inputs/
+│           └── results/
 ├── docs/
 │   ├── developer/
 │   ├── getting-started/
@@ -38,12 +38,10 @@ Repository presentation and example workflows.
 
 - `icons/` contains package artwork.
 - `workflows/Release_0.1.0/` retains early regression examples.
-- `workflows/Release_1.0.0/` contains historical baseline, reference and inpaint demonstrations.
-- `workflows/Release_1.0.1/` contains historical combined/reference/inpaint examples and cache wiring illustration.
-- `workflows/Release_1.1.0/` contains the mixed FP8/BF16 multi-ControlNet example and illustration.
+- `workflows/Release_1.2.0/` contains the five approved workflows, required input images and generated results.
 - `workflows/Reddit_Posts/` retains earlier community-post illustrations and workflow exports.
 
-The original asset paths and filenames are preserved. See the [workflow catalog](../getting-started/workflows.md) for navigation. Historical assets may use legacy display names, optional setup wiring or machine-specific model/image selections.
+The retained assets preserve their original paths and filenames. Examples from [v1.0.0](https://github.com/Damkohler/JLC-Flux2-ControlNet/tree/v1.0.0/assets/workflows/Release_1.0.0), [v1.0.1](https://github.com/Damkohler/JLC-Flux2-ControlNet/tree/v1.0.1/assets/workflows/Release_1.0.1) and [v1.1.0](https://github.com/Damkohler/JLC-Flux2-ControlNet/tree/v1.1.0/assets/workflows/Release_1.1.0) remain available under their original release tags. See the [workflow catalog](../getting-started/workflows.md) for current examples. Historical assets may use legacy display names, optional setup wiring or machine-specific model/image selections.
 
 ## `docs/`
 

@@ -358,9 +358,6 @@ JLC-Flux2-ControlNet/
 │   └── workflows/
 │       ├── Reddit_Posts/
 │       ├── Release_0.1.0/
-│       ├── Release_1.0.0/
-│       ├── Release_1.0.1/
-│       ├── Release_1.1.0/
 │       └── Release_1.2.0/
 │           ├── inputs/
 │           └── results/

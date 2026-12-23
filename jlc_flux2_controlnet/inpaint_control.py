@@ -12,6 +12,16 @@ Shared machinery remains in the validated core:
 
 Only the specialized context construction path lives here:
     control_latent_128 + packed_keep_mask_4 + masked_source_latent_128
+
+Eligible static context may be prepared independently at sampler entry and
+reused only on an exact runtime match; otherwise inline preparation remains
+available. Model and mathematical references: docs/legal/third-party-notes.md.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -33,6 +43,7 @@ from .constants import (
     REQUESTS_KEY,
 )
 from .control import JLCFlux2Control
+from .prepared_conditioning import INPAINT, WORKING_SET_KEY
 from .inpaint_context_cache import (
     INPAINT_CONTEXT_CACHE,
     make_inpaint_context_cache_key,
@@ -164,6 +175,9 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
         return self
 
     def pre_run(self, model, percent_to_timestep_function):
+        self.inpaint_mask_context = None
+        self.masked_image_latent = None
+        self._inpaint_cache_key = None
         super().pre_run(model, percent_to_timestep_function)
         self._diagnostic_inpaint_logged = False
         if self.diagnostics_enabled and self.strength != 0.0:
@@ -186,11 +200,23 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
         self._diagnostic_inpaint_logged = False
         super().cleanup()
 
+    def _inpaint_preparation_args(self, width, height):
+        return dict(
+            image=self.image_original,
+            mask=self.inpaint_mask_original,
+            vae=self.vae,
+            latent_format=self.latent_format,
+            target_latent_width=width,
+            target_latent_height=height,
+            control_compression_ratio=self.compression_ratio,
+        )
+
     def _prepare_inpaint_context(
         self,
         x_noisy: torch.Tensor,
         batched_number: int,
         dtype: torch.dtype,
+        working_set=None,
     ) -> tuple[torch.Tensor, torch.Tensor, tuple[float, float, float], str]:
         if self.inpaint_mask_original is None or self.image_original is None:
             raise ValueError("Flux2 inpaint control requires mask and image.")
@@ -202,10 +228,20 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
         expected_h = int(x_noisy.shape[-2])
         expected_w = int(x_noisy.shape[-1])
 
+        args = self._inpaint_preparation_args(expected_w, expected_h)
+        request = None
+        prepared = None
+        if working_set is not None and working_set.supports(INPAINT, x_noisy):
+            request = make_inpaint_context_cache_key(**args)
+            prepared = working_set.copy_to(INPAINT, request.key, device=x_noisy.device, dtype=dtype)
+
         # One control object is immutable during a sampling run. Once its local
         # CPU context has been resolved, reuse it without re-hashing source
         # tensors on every denoising step.
-        if (
+        if prepared is not None:
+            mask_context, masked_latent = prepared
+            cache_status = "sampler_prepared"
+        elif (
             self.inpaint_mask_context is not None
             and self.masked_image_latent is not None
             and self._inpaint_cache_key is not None
@@ -216,15 +252,8 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
             masked_latent = self.masked_image_latent
             cache_status = "local_reuse"
         else:
-            request = make_inpaint_context_cache_key(
-                image=self.image_original,
-                mask=self.inpaint_mask_original,
-                vae=self.vae,
-                latent_format=self.latent_format,
-                target_latent_width=expected_w,
-                target_latent_height=expected_h,
-                control_compression_ratio=self.compression_ratio,
-            )
+            if request is None:
+                request = make_inpaint_context_cache_key(**args)
 
             cached = INPAINT_CONTEXT_CACHE.get(
                 request,
@@ -235,13 +264,7 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
                 cache_status = "shared_hit"
             else:
                 mask_context, masked_latent = prepare_inpaint_context_tensors(
-                    image=self.image_original,
-                    mask=self.inpaint_mask_original,
-                    vae=self.vae,
-                    latent_format=self.latent_format,
-                    target_latent_width=expected_w,
-                    target_latent_height=expected_h,
-                    control_compression_ratio=self.compression_ratio,
+                    **args,
                     batched_number=batched_number,
                     caller_name="JLC Flux2 ControlNet In/Out-Paint Adapter",
                 )
@@ -273,16 +296,9 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
             mask_context = self.inpaint_mask_context
             masked_latent = self.masked_image_latent
 
-        mask_context = mask_context.to(
-            device=x_noisy.device,
-            dtype=dtype,
-            copy=True,
-        )
-        masked_latent = masked_latent.to(
-            device=x_noisy.device,
-            dtype=dtype,
-            copy=True,
-        )
+        if prepared is None:
+            mask_context = mask_context.to(device=x_noisy.device, dtype=dtype, copy=True)
+            masked_latent = masked_latent.to(device=x_noisy.device, dtype=dtype, copy=True)
 
         if mask_context.shape[0] != x_noisy.shape[0]:
             mask_context = comfy.controlnet.broadcast_image_to(
@@ -396,11 +412,13 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
             x_noisy,
             batched_number,
             dtype,
+            transformer_options.get(WORKING_SET_KEY),
         )
         mask_context, masked_latent, mask_stats, inpaint_cache_status = self._prepare_inpaint_context(
             x_noisy,
             batched_number,
             dtype,
+            transformer_options.get(WORKING_SET_KEY),
         )
         control_context = self._build_inpaint_control_context(
             control_latent,

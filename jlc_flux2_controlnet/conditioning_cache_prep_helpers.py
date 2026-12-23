@@ -8,8 +8,15 @@ nodes and inserts them into:
     HINT_LATENT_CACHE
     INPAINT_CONTEXT_CACHE
 
-The released specialist nodes can be migrated to these helpers later, after the
-unified node has been validated in real workflows.
+Shared explicit preparation routines for the unified utility and deprecated
+specialist nodes. Validate geometry and requests before admission to the three
+independent persistent CPU caches.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -30,8 +37,8 @@ from .hint_latent_cache import (
     HINT_LATENT_CACHE,
     clear_hint_latent_cache,
     hint_latent_cache_info,
-    make_hint_latent_cache_key,
 )
+from .hint_preparation import prepare_hint_latent
 from .inpaint_context_cache import (
     INPAINT_CONTEXT_CACHE,
     clear_inpaint_context_cache,
@@ -355,52 +362,26 @@ def prepare_hint_cache_entries(
     latent_format = comfy.latent_formats.Flux2()
 
     hits = misses = inserted = skipped = 0
-    for slot_index, image in enumerate(images, start=1):
-        control_hint = image_to_control_hint(image)
-        request = make_hint_latent_cache_key(
-            image=control_hint,
+    for image in images:
+        prepared = prepare_hint_latent(
+            image_to_control_hint(image),
             target_latent_width=geometry.latent_width,
             target_latent_height=geometry.latent_height,
-            target_pixel_width=geometry.pixel_width,
-            target_pixel_height=geometry.pixel_height,
             vae=vae,
+            control_compression_ratio=CONTROL_COMPRESSION_RATIO,
             preprocess_image=preprocess_image,
             interpolation=upscale_algorithm,
-            resize_mode="common_upscale",
-            crop_mode="center",
             latent_format=latent_format,
+            diagnostics=bool(diagnostics),
         )
-        if HINT_LATENT_CACHE.get(request, diagnostics=bool(diagnostics)) is not None:
+        if prepared.hit:
             hits += 1
-            continue
-
-        misses += 1
-        if diagnostics:
-            logging.info(
-                "%s Unified cache prep hint slot %d miss: source=%s, target=%dx%d, key=%s.",
-                PROJECT_LOG_PREFIX,
-                slot_index,
-                tuple(control_hint.shape),
-                geometry.pixel_width,
-                geometry.pixel_height,
-                request.short_key,
-            )
-
-        hint = comfy.utils.common_upscale(
-            control_hint,
-            geometry.pixel_width,
-            geometry.pixel_height,
-            upscale_algorithm,
-            "center",
-        )
-        hint = preprocess_image(hint)
-        hint = _restore_loaded_models_after_encode(vae, hint.movedim(1, -1))
-        hint = latent_format.process_in(hint)
-
-        if HINT_LATENT_CACHE.put(request, hint, diagnostics=bool(diagnostics)):
-            inserted += 1
         else:
-            skipped += 1
+            misses += 1
+            if prepared.inserted:
+                inserted += 1
+            else:
+                skipped += 1
 
     info = hint_latent_cache_info()
     return CachePrepResult(

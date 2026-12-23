@@ -1,11 +1,8 @@
 # ControlNet Loader and Apply Nodes
 
-> [!NOTE]
-> **Documentation status: Release 1.1.0.**  
-> This page follows the current release implementation and supplied workflows, but remains under editorial review. The source code and current ComfyUI node interfaces are authoritative for exact behavior.
-
-
 ## JLC Flux2 ControlNet Loader
+
+Serialized identifier: `JLCFlux2ControlNetLoader`
 
 **Status:** Stable
 
@@ -27,13 +24,15 @@ The Loader resolves a checkpoint from `ComfyUI/models/controlnet/` and returns a
 
 Loader execution creates a small deferred checkpoint handle. The checkpoint is read and the compact side model is constructed when ComfyUI gathers sampling models. Shallow configured copies share the same handle and `CoreModelPatcher`.
 
-Release 1.1.0 uses one Loader for supported dense BF16 and mixed FP8/BF16 checkpoints. Checkpoint representation is detected automatically; downstream Apply and Orchestrator nodes receive the same `JLC_FLUX2_CONTROLNET` abstraction in either case.
+The unified Loader introduced in Release 1.1.0 supports dense BF16 and mixed FP8/BF16 checkpoints. Checkpoint representation is detected automatically; downstream Apply and Orchestrator nodes receive the same `JLC_FLUX2_CONTROLNET` abstraction in either case.
 
 The loader validates the compact Union architecture, including the 260-channel input and contiguous control-block indices. It does not globally replace the FLUX.2 model.
 
 The model dropdown is filtered from safetensors header information so that only checkpoints matching the supported FLUX.2 Fun ControlNet architecture are exposed. For mixed-precision checkpoints, the backend validates the quantization metadata, FP8 weights, scale tensors, and ComfyUI-native quantized-module descriptors before materializing the model.
 
 ## JLC Flux2 ControlNet Apply
+
+Serialized identifier: `JLCFlux2ControlNetApplyDiagnostic`
 
 **Status:** Stable
 
@@ -43,7 +42,7 @@ Apply configures one ControlNet branch and attaches it to one conditioning strea
 
 | Input | Type | Default | Notes |
 |---|---|---:|---|
-| `controlnet` | JLC ControlNet | — | Output of the Loader. |
+| `controlnet` | `JLC_FLUX2_CONTROLNET` | — | Output of the Loader. |
 | `conditioning` | CONDITIONING | — | May already contain a conventional previous ControlNet. |
 | `vae` | VAE | — | Used to encode the control image. |
 | `control_image` | IMAGE | — | Required; `None` is rejected. |
@@ -64,9 +63,11 @@ Exact `strength = 0` bypasses side-model execution, but the required image must 
 
 ## JLC Flux2 ControlNet Apply Advanced
 
+Serialized identifier: `JLCFlux2ControlNetApplyAdvanced`
+
 **Status:** Stable
 
-Advanced Apply configures one shared ControlNet object for positive and negative conditioning.
+Advanced Apply configures ControlNet objects for positive and negative conditioning, sharing one configured object where the previous-control identity matches.
 
 ### Inputs
 
@@ -80,6 +81,12 @@ The inputs match Apply, except that `positive` and `negative` replace the single
 | `negative` | CONDITIONING |
 
 Positive and negative entries with the same previous control share one configured JLC control object and therefore one branch cache, matching native advanced ownership semantics.
+
+## Automatic preparation and compatibility
+
+Both Apply variants attach conditioning-delivered native lifecycle hooks. Eligible ControlNet hints prepare using actual sampling geometry before native joint model loading, independently of persistent cache admission. Existing Apply sockets are unchanged. A normal qualifying workflow needs no additional LATENT connection, separate setup branch, special sampler or manual cache operation. See [automatic preparation and caching](../guides/latent-caching.md) for eligibility, temporary storage, persistent reuse and runtime fallback.
+
+Conventional Apply chaining with recognized JLC previous controls using a shared loaded side model remains supported along its established path. Foreign roots can obscure JLC predecessors from automatic discovery. An Orchestrator requires clean conditioning, and upgrading a standalone Apply with the Inpaint Adapter detaches its previous chain. Prefer the standalone Apply or flat Orchestrator pattern for an inpaint host. See [composition and sampler boundaries](../guides/multi-controlnet-composition.md#composition-and-sampler-boundaries) for regional, grouped-CFG, source-batch and mixed-chain limitations.
 
 ## Validation rules
 

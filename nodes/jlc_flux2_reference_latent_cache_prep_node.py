@@ -1,6 +1,6 @@
 """
-JLC Flux2 Reference Latents Cache
--------------------------------------
+JLC Flux2 Reference Latents Cache - Deprecated
+-----------------------------------------------
 
 - JLC Flux2 ControlNet
   - This node is part of the **JLC Flux2 ControlNet** package developed
@@ -8,6 +8,17 @@ JLC Flux2 Reference Latents Cache
 
   - Repository
     https://github.com/Damkohler/JLC-Flux2-ControlNet
+
+- Node Lifecycle
+  - This specialized preparation interface is deprecated and retained for
+    existing workflow compatibility. New workflows should use ordinary
+    automatic conditioning preparation for supported configurations, with
+    Alternative C preparing eligible ControlNet and Inpaint requests at
+    sampler entry. Use JLC Flux2 Conditioning Cache Prep when explicit
+    preparation is desired.
+
+  - The Reference Image Orchestrator continues to prepare and reuse its
+    own reference latents automatically.
 
 - Node Purpose
   - The **JLC Flux2 Reference Latents Cache** node pre-populates the
@@ -89,6 +100,11 @@ JLC Flux2 Reference Latents Cache
   - Copyright (c) 2026 J. L. Córdova
 
   - Released under the **MIT License**.
+
+- Current Behavior
+  - The upstream Reference Image Orchestrator automatically encodes active
+    references; this method-agnostic persistent cache is optional.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -114,22 +130,31 @@ from ..jlc_flux2_controlnet.reference_latent_cache import (
 REFERENCE_LATENT_CACHE_PREP_VERSION = "1.1.0"
 
 MANIFEST = {
-    "name": "JLC Flux2 Reference Latents Cache",
+    "name": "JLC Flux2 Reference Latents Cache - Deprecated",
     "version": REFERENCE_LATENT_CACHE_PREP_VERSION,
     "author": "J. L. Córdova",
     "description": (
+        "Deprecated specialized preparation interface retained for existing "
+        "workflows. Prefer automatic preparation in supported configurations "
+        "(Alternative C for eligible ControlNet and Inpaint requests), or "
+        "JLC Flux2 Conditioning Cache Prep for explicit preparation. "
         "Pre-populates the bounded, process-local CPU cache for reusable "
         "FLUX.2 reference-image VAE latents. Cache identity is method-agnostic: "
         "the final prepared image and VAE determine the latent, while native "
         "reference-method selection remains downstream conditioning metadata. "
         "The branch-driven node supports up to ten slots and avoids repeated "
         "VAE encoding and associated model churn during inference."
+        " The upstream Reference Image Orchestrator automatically encodes active "
+        "references; this method-agnostic persistent cache is optional."
     ),
     "base_package_version": JLC_FLUX2_CONTROLNET_VERSION,
     "cache_contract_revision": "jlc-flux2-reference-latent-v2",
     "reference_method_scope": "conditioning_only",
-    "status": "stable",
+    "status": "deprecated",
     "license": "MIT",
+    "node_ids": (
+        "JLCFlux2ReferenceLatentCachePrep",
+    ),
 }
 
 _MAX_REFERENCE_SLOTS = 10
@@ -190,43 +215,55 @@ class JLCFlux2ReferenceLatentCachePrep:
     path or the inference path should run.
     """
 
-    CATEGORY = "Flux2 Latents Cache/utils"
+    DEPRECATED = True
+    CATEGORY = "JLC Flux2 ControlNet/Deprecated"
+    SEARCH_ALIASES = [
+        "reference latent cache",
+        "legacy reference cache",
+    ]
     FUNCTION = "prepare"
     RETURN_TYPES = ("IMAGE", "BOOLEAN", "STRING")
     RETURN_NAMES = ("reference_image_1", "cache_set", "cache_report")
+    OUTPUT_TOOLTIPS = (
+        "Active reference image passed through for downstream use.",
+        "Whether the requested persistent preparation completed successfully.",
+        "JSON report of preparation, cache hits and admission results.",
+    )
     DESCRIPTION = (
-        "Pre-warms the method-agnostic CPU cache for reusable FLUX.2 "
-        "reference-image VAE latents without executing the inference branch."
+        "Deprecated specialized reference-latent preparation for existing workflows. "
+        "Prefer upstream automatic encoding by the Reference Image Orchestrator. "
+        "Alternative C handles eligible hint and inpaint requests. Use JLC Flux2 "
+        "Conditioning Cache Prep for explicit preparation."
     )
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "vae": ("VAE",),
-                "reference_image_1": ("IMAGE",),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
+                "reference_image_1": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
                 "slot_count": (
                     "INT",
-                    {
+                    {"tooltip": "Number of active image slots. Higher slots are ignored.",
                         "default": 2,
                         "min": 1,
                         "max": _MAX_REFERENCE_SLOTS,
                         "step": 1,
                     },
                 ),
-                "clear_before_prepare": ("BOOLEAN", {"default": False}),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "clear_before_prepare": ("BOOLEAN", {"tooltip": "Clear the corresponding shared persistent cache before preparing the requested entries.", "default": False}),
+                "diagnostics": ("BOOLEAN", {"tooltip": "Enable detailed preparation and cache diagnostics in the server log.", "default": True}),
             },
             "optional": {
-                "reference_image_2": ("IMAGE",),
-                "reference_image_3": ("IMAGE",),
-                "reference_image_4": ("IMAGE",),
-                "reference_image_5": ("IMAGE",),
-                "reference_image_6": ("IMAGE",),
-                "reference_image_7": ("IMAGE",),
-                "reference_image_8": ("IMAGE",),
-                "reference_image_9": ("IMAGE",),
-                "reference_image_10": ("IMAGE",),
+                "reference_image_2": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
+                "reference_image_3": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
+                "reference_image_4": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
+                "reference_image_5": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
+                "reference_image_6": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
+                "reference_image_7": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
+                "reference_image_8": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
+                "reference_image_9": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
+                "reference_image_10": ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."}),
             },
         }
 

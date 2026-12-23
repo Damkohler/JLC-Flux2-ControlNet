@@ -7,6 +7,14 @@ JLC Flux2 ControlNet Version Registry
 Central version registry for the JLC Flux2 ControlNet collection.
 
 Released under the MIT License as part of the JLC ComfyUI Nodes Collection.
+
+Package version registry; component and cache-contract revisions remain independent.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
 """
 
-JLC_FLUX2_CONTROLNET_VERSION = "1.1.0"
+JLC_FLUX2_CONTROLNET_VERSION = "1.2.0"

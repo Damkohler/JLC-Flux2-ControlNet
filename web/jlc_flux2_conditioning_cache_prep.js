@@ -1,4 +1,12 @@
 /*
+ * Unified layout owns reference, hint and inpaint sockets and the hidden wire contract. Preserves saved input arrays during native configuration and protects wired sockets from destructive layout removal.
+ * Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+ * Concept and implementation by J. L. Córdova, with development assistance from
+ * ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+ * Copyright (c) 2026 J. L. Córdova. MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * JLC Flux2 Conditioning Cache Prep - Dynamic Input Layout
  * ---------------------------------------------------------
  * Dedicated frontend for the additive unified cache-preparation node.
@@ -145,14 +153,74 @@ function notifyBlocked(names) {
     window.alert(message);
 }
 
-function syncInputLinkSlots(node) {
-    if (!node.inputs || !node.graph?.links) return;
-    for (let slot = 0; slot < node.inputs.length; slot++) {
-        const linkId = node.inputs[slot]?.link;
-        if (linkId === null || linkId === undefined) continue;
-        const link = node.graph.links[linkId];
-        if (link) link.target_slot = slot;
+// Modern LiteGraph stores links by target index, not on the socket object.
+// Plan moves into vacant target indices before changing the input array.
+function orderManagedInputs(node, names) {
+    const inputs = node.inputs;
+    const rank = new Map(names.map((name, index) => [name, index]));
+    const managed = inputs.filter((input) => rank.has(input.name))
+        .sort((a, b) => rank.get(a.name) - rank.get(b.name));
+    let next = 0;
+    const ordered = inputs.map((input) => rank.has(input.name) ? managed[next++] : input);
+    if (ordered.every((input, index) => input === inputs[index])) return true;
+
+    const graph = node.graph;
+    const occupied = new Map();
+    const pending = [];
+    // Capture every connection before moving either the sockets or endpoints.
+    for (const [slot, input] of inputs.entries()) {
+        const id = input.link;
+        if (id === null || id === undefined) continue;
+        const link = graph?.getLink?.(id) ?? graph?.links?.get?.(id) ?? graph?.links?.[id];
+        if (!link || link.target_slot !== slot) return false;
+        occupied.set(slot, link);
+        const target = ordered.indexOf(input);
+        if (slot !== target) pending.push({ link, from: slot, to: target });
     }
+
+    // Inserting a new socket always introduces a vacancy. Plan shifts from
+    // that vacancy, so no native endpoint update ever targets an occupied slot.
+    const moves = [];
+    while (pending.length) {
+        const index = pending.findIndex(({ to }) => !occupied.has(to));
+        if (index >= 0) {
+            const [move] = pending.splice(index, 1);
+            moves.push(move);
+            occupied.delete(move.from);
+            occupied.set(move.to, move.link);
+            continue;
+        }
+        // A previously misordered, wired layout can contain a permutation
+        // cycle. Break it only through a real vacant socket, never a fake slot.
+        const spare = inputs.findIndex((_, slot) => !occupied.has(slot));
+        if (spare < 0) return false;
+        const move = pending[0];
+        moves.push({ link: move.link, from: move.from, to: spare });
+        occupied.delete(move.from);
+        occupied.set(spare, move.link);
+        move.from = spare;
+    }
+
+    const applied = [];
+    for (const move of moves) {
+        move.link.target_slot = move.to;
+        if (move.link.target_slot !== move.to) {
+            for (const previous of applied.reverse()) {
+                previous.link.target_slot = previous.from;
+            }
+            return false;
+        }
+        applied.push(move);
+    }
+
+    // Floating reroute links are not part of the connected-input index.
+    for (const link of graph?.floatingLinks?.values?.() ?? []) {
+        if (link.target_id === node.id && inputs[link.target_slot]) {
+            link.target_slot = ordered.indexOf(inputs[link.target_slot]);
+        }
+    }
+    inputs.splice(0, inputs.length, ...ordered);
+    return true;
 }
 
 function reconcileInputs(node) {
@@ -183,25 +251,9 @@ function reconcileInputs(node) {
         }
     }
 
-    const fixedInputs = node.inputs.filter((input) => !isManagedInput(input.name));
-    const managedByName = new Map(
-        node.inputs
-            .filter((input) => isManagedInput(input.name))
-            .map((input) => [input.name, input])
-    );
-
-    // When geometry is required, intentionally place Empty Flux2 Latent above VAE.
-    const emptyLatent = managedByName.get(EMPTY_LATENT_NAME);
-    const remainingManaged = layout.names
-        .filter((name) => name !== EMPTY_LATENT_NAME)
-        .map((name) => managedByName.get(name))
-        .filter(Boolean);
-    node.inputs = [
-        ...(emptyLatent ? [emptyLatent] : []),
-        ...fixedInputs,
-        ...remainingManaged,
-    ];
-    syncInputLinkSlots(node);
+    if (!orderManagedInputs(node, layout.names)) {
+        console.warn("JLC Flux2 Conditioning Cache Prep: preserving input order because links could not be moved safely.");
+    }
 
     const refWidget = widget(node, REFERENCE_WIDGET);
     const controlWidget = widget(node, CONTROL_WIDGET);
@@ -263,12 +315,13 @@ function install(node) {
 
     hideConnectionContractWidget(node);
 
+    let configured = false;
     const originalOnConfigure = node.onConfigure;
     node.onConfigure = function () {
+        configured = true;
         const result = originalOnConfigure?.apply(this, arguments);
         requestAnimationFrame(() => {
             hideConnectionContractWidget(this);
-            reconcileInputs(this);
             updateConnectionContract(this);
         });
         return result;
@@ -295,7 +348,9 @@ function install(node) {
 
     requestAnimationFrame(() => {
         hideConnectionContractWidget(node);
-        reconcileInputs(node);
+        // Loading/pasting restores sockets and links through ComfyUI. Do not
+        // let the pending creation callback change that restored layout.
+        if (!configured) reconcileInputs(node);
         updateConnectionContract(node);
     });
 }
@@ -304,6 +359,14 @@ app.registerExtension({
     name: "JLC.Flux2.ConditioningCachePrep",
     async beforeRegisterNodeDef(nodeType, nodeData) {
         if (nodeData?.name !== NODE_NAME) return;
+        const configure = nodeType.prototype.configure;
+        nodeType.prototype.configure = function (info, ...args) {
+            // Native configure merges arrays in place, retaining unused default
+            // sockets after undo/reopen. Let the saved input array define the
+            // exact topology before native restoration resolves link indexes.
+            if (Array.isArray(info?.inputs)) this.inputs = [];
+            return configure.call(this, info, ...args);
+        };
         const originalOnNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
             const result = originalOnNodeCreated?.apply(this, arguments);

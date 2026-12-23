@@ -8,6 +8,16 @@ ControlNet contract:
 The cache is process-local, content-addressed, bounded, and CPU-only. It never
 retains CUDA tensors, ControlNet residuals, sampler state, token sequences, or
 model patches.
+
+Exact image, hard-mask and canvas geometry determine static context identity.
+Batch eligibility and persistent admission are separate from invocation-local
+storage.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -155,6 +165,29 @@ def validate_inpaint_source_geometry(
         )
 
     return image_bchw, mask_bchw
+
+
+def speculative_inpaint_batch(
+    *, image, mask, vae, latent_format, target_latent_width,
+    target_latent_height, control_compression_ratio,
+) -> int | None:
+    """Accept exact geometry and source batches independent of CFG batching."""
+    if not isinstance(image, torch.Tensor) or image.ndim != 4:
+        return None
+    if not isinstance(mask, torch.Tensor) or mask.ndim not in (2, 3, 4):
+        return None
+    ratio = max(1, int(control_compression_ratio)) * int(vae.spacial_compression_encode())
+    canvas = target_latent_height * ratio, target_latent_width * ratio
+    mask_hw = mask.shape[1:3] if mask.ndim == 4 and mask.shape[1] != 1 and mask.shape[-1] == 1 else mask.shape[-2:]
+    if tuple(image.shape[1:3]) != canvas or tuple(mask_hw) != canvas:
+        return None
+    image_batch = image.shape[0]
+    mask_batch = 1 if mask.ndim == 2 else mask.shape[0]
+    if min(image_batch, mask_batch) <= 0:
+        return None
+    if image_batch != mask_batch and 1 not in (image_batch, mask_batch):
+        return None
+    return max(image_batch, mask_batch)
 
 
 def _align_batches(

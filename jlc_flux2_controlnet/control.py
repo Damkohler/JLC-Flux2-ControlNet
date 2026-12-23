@@ -1,4 +1,16 @@
-"""ComfyUI-native ControlBase lifecycle for the Flux.2 side model."""
+"""ComfyUI-native ControlBase lifecycle for the Flux.2 side model.
+
+Owns the native ControlBase lifecycle, lazy side-model loading, pre_run,
+timestep strength and cleanup. Eligible sampler-local hints are matched at
+runtime; persistent cache admission and inline fallback use the normal
+preparation path.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
+"""
 
 from __future__ import annotations
 
@@ -11,7 +23,6 @@ import comfy.controlnet
 import comfy.latent_formats
 import comfy.model_management
 import comfy.model_patcher
-import comfy.utils
 
 from .constants import (
     CONTROL_LAYERS,
@@ -22,10 +33,8 @@ from .constants import (
     REQUESTS_KEY,
 )
 from .hooks import make_injection_hook_group
-from .hint_latent_cache import (
-    HINT_LATENT_CACHE,
-    make_hint_latent_cache_key,
-)
+from .hint_preparation import make_hint_request, prepare_hint_latent
+from .prepared_conditioning import HINT, WORKING_SET_KEY
 
 
 
@@ -194,6 +203,8 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
         return super().inference_memory_requirements(dtype)
 
     def pre_run(self, model, percent_to_timestep_function):
+        # Native control cleanup can be skipped on an interrupted inference.
+        self.cond_hint = None
         super().pre_run(model, percent_to_timestep_function)
         self.model_sampling_current = model.model_sampling
         self._diagnostic_wrapper_seen = False
@@ -232,11 +243,24 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
         self._diagnostic_range_skip_logged = False
         super().cleanup()
 
+    def _hint_preparation_args(self, width, height):
+        return dict(
+            image=self.cond_hint_original,
+            target_latent_width=width,
+            target_latent_height=height,
+            vae=self.vae,
+            control_compression_ratio=self.compression_ratio,
+            interpolation=self.upscale_algorithm,
+            preprocess_image=self.preprocess_image,
+            latent_format=self.latent_format,
+        )
+
     def _prepare_control_latent(
         self,
         x_noisy: torch.Tensor,
         batched_number: int,
         dtype: torch.dtype,
+        working_set=None,
     ) -> torch.Tensor:
         if self.cond_hint_original is None:
             raise ValueError("No control image was provided to JLC Flux2 ControlNet.")
@@ -244,86 +268,37 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
         expected_h = x_noisy.shape[-2]
         expected_w = x_noisy.shape[-1]
 
+        # Native runtime hints can lose source rows as CFG groups contract.
+        # Keep that accepted history-dependent broadcasting for batched hints.
+        if (self.vae is not None and working_set is not None
+                and self.cond_hint_original.shape[0] == 1 and working_set.supports(HINT, x_noisy)):
+            request = make_hint_request(**self._hint_preparation_args(expected_w, expected_h))
+            values = working_set.copy_to(HINT, request.key, device=x_noisy.device, dtype=dtype)
+            if values is not None:
+                hint = values[0]
+                if hint.shape[0] != x_noisy.shape[0]:
+                    hint = comfy.controlnet.broadcast_image_to(hint, x_noisy.shape[0], batched_number)
+                return hint
+
         if (
             self.cond_hint is None
             or self.cond_hint.shape[-2] != expected_h
             or self.cond_hint.shape[-1] != expected_w
         ):
             self.cond_hint = None
-            compression_ratio = self.compression_ratio
-            if self.vae is not None:
-                compression_ratio *= self.vae.spacial_compression_encode()
-            else:
+            if self.vae is None:
                 raise ValueError(
                     "This Flux2 ControlNet needs a VAE but none was provided; "
                     "please use the JLC apply node with a VAE connection."
                 )
-
-            target_pixel_width = x_noisy.shape[-1] * compression_ratio
-            target_pixel_height = x_noisy.shape[-2] * compression_ratio
-            cache_request = None
-            cached_cpu_latent = None
-
-            if HINT_LATENT_CACHE.is_enabled():
-                cache_request = make_hint_latent_cache_key(
-                    image=self.cond_hint_original,
-                    target_latent_width=expected_w,
-                    target_latent_height=expected_h,
-                    target_pixel_width=target_pixel_width,
-                    target_pixel_height=target_pixel_height,
-                    vae=self.vae,
-                    preprocess_image=self.preprocess_image,
-                    interpolation=self.upscale_algorithm,
-                    resize_mode="common_upscale",
-                    crop_mode="center",
-                    latent_format=self.latent_format,
-                )
-                cached_cpu_latent = HINT_LATENT_CACHE.get(
-                    cache_request,
-                    diagnostics=self.diagnostics_enabled,
-                )
-
-            if cached_cpu_latent is None:
-                if self.diagnostics_enabled and cache_request is not None:
-                    logging.info(
-                        "%s Hint-latent cache miss: encoding control image; key=%s.",
-                        PROJECT_LOG_PREFIX,
-                        cache_request.short_key,
-                    )
-
-                hint = comfy.utils.common_upscale(
-                    self.cond_hint_original,
-                    target_pixel_width,
-                    target_pixel_height,
-                    self.upscale_algorithm,
-                    "center",
-                )
-                hint = self.preprocess_image(hint)
-
-                loaded_models = comfy.model_management.loaded_models(
-                    only_currently_used=True
-                )
-                try:
-                    hint = self.vae.encode(hint.movedim(1, -1))
-                finally:
-                    comfy.model_management.load_models_gpu(loaded_models)
-
-                if self.latent_format is not None:
-                    hint = self.latent_format.process_in(hint)
-
-                if cache_request is not None:
-                    HINT_LATENT_CACHE.put(
-                        cache_request,
-                        hint,
-                        diagnostics=self.diagnostics_enabled,
-                    )
-                runtime_latent = hint
-            else:
-                runtime_latent = cached_cpu_latent
+            prepared = prepare_hint_latent(
+                **self._hint_preparation_args(expected_w, expected_h),
+                diagnostics=self.diagnostics_enabled,
+            )
 
             # Always make a runtime-owned copy. A warm-cache hit must never expose
             # the cache's CPU tensor to downstream mutation, even in CPU-only tests.
-            self.cond_hint = runtime_latent.to(
+            self.cond_hint = prepared.latent.to(
                 device=x_noisy.device,
                 dtype=dtype,
                 copy=True,
@@ -411,6 +386,7 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
             x_noisy,
             batched_number,
             dtype,
+            transformer_options.get(WORKING_SET_KEY),
         )
         control_context = self._build_control_context(control_latent)
 

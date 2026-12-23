@@ -1,10 +1,5 @@
 # Multi-ControlNet Composition
 
-> [!NOTE]
-> **Documentation status: Draft for Release 1.0.0.**  
-> This page follows the current release implementation and supplied workflows, but remains under editorial review. The source code and current ComfyUI node interfaces are authoritative for exact behavior.
-
-
 ## Why the Orchestrator exists
 
 ComfyUI's conventional ControlNet Apply pattern can form a recursive `previous_controlnet` chain. JLC Flux2 ControlNet preserves that conventional behavior in the single Apply nodes, but provides a separate **flat non-recursive Orchestrator** for the validated multi-ControlNet path.
@@ -42,7 +37,7 @@ The stable Orchestrator supports one to four slots.
 - Hidden or stale workflow connections above `slot_count` are ignored.
 - Empty optional slots are omitted.
 - Later slots are not promoted to replace a missing earlier slot.
-- Branch order is retained for diagnostics, cache identity, and experimental inpaint-host selection.
+- Branch order is retained for diagnostics, cache identity, and inpaint-host selection.
 
 A required slot receiving `None` produces a clear error. A disabled auxiliary-wrapper output should therefore be disconnected or enabled.
 
@@ -70,7 +65,7 @@ Strength is applied when residuals are injected. A branch at exact zero strength
 
 ## Residual injection
 
-The compact side model produces four residual tensors. Release 1.0.0 injects them after native FLUX.2 double blocks:
+The compact side model produces four residual tensors. Since Release 1.0.0 the established native injection targets have been FLUX.2 double blocks:
 
 ```text
 0, 2, 4, 6
@@ -90,9 +85,22 @@ Use **JLC Flux2 ControlNet Orchestrator** when:
 
 - one to four JLC FLUX.2 branches should share one side model;
 - branch behavior should be flat and inspectable;
-- the experimental In/Out-Paint Adapter may be added downstream.
+- either stable Inpaint Adapter may be added downstream.
 
 Use an **Advanced** variant when separate positive and negative conditioning streams must receive the same configured control object.
+
+## Automatic preparation and optional geometry
+
+The same supported dense BF16 and mixed FP8/BF16 Loader object supplies either Apply or Orchestrator. Both variants of each attach native preparation hooks through conditioning. Eligible ControlNet hints prepare using actual geometry before native joint model loading. Reference images are encoded or reused upstream by the Reference Image Orchestrator. When an Inpaint Adapter upgrades the first active host, its eligible inpaint context and hint use the final Adapter VAE at the sampler boundary.
+
+Ordinary qualifying graphs need no additional LATENT wire, manual preparation branch or special sampler. Both Orchestrators also expose optional `sampling_latent` for advisory warming of the persistent cache. Connect the same input latent used by the sampler when that optional behavior is desired. Actual sampling geometry and key remain authoritative. See the [Orchestrator node reference](../nodes/controlnet-orchestrators.md) and [automatic preparation eligibility](latent-caching.md#automatic-preparation-eligibility).
+
+## Composition and sampler boundaries
+
+- Conventional Apply chaining preserves previous-control ownership; recognized JLC roots and previous chains can participate in automatic discovery. A foreign root may hide JLC predecessors. Distinct hook groups in mixed chains can register diffusion wrappers more than once even when static requests deduplicate. Use the established standalone or flat pattern; mixed topologies such as Apply after a composed control are not generally qualified. Upgrading a standalone chained Apply detaches its previous chain.
+- Regional conditioning defers affected controls from sampler-local preparation. Non-singleton source hint batches use the established runtime broadcasting and cache path. Inpaint may qualify independently. Native grouped CFG can have an existing compatibility limit when singleton control context meets a grouped diffusion batch of two with reference padding. Source-batch eligibility does not guarantee arbitrary output latent batches.
+- The supported native sampler/guider, actual latent geometry and wrapper guards are described in the [automatic preparation eligibility table](latent-caching.md#automatic-preparation-eligibility). Foreign sampler wrappers or native diffusion-model multigpu cloning make the sampler-local path ineligible. Qualified split routing with CLIP separate from a single diffusion device is distinct from diffusion-model cloning.
+- For otherwise-supported inference, a deferred or unmatched automatic request uses the established runtime fallback. Some configurations also fail existing inference geometry or conditioning validation. No new arbitrary mixed-topology support is implied.
 
 ## Practical control balancing
 
@@ -105,7 +113,7 @@ A useful build order is:
 5. Compare changes at a fixed seed.
 6. Add a third or fourth branch only after the two-branch result is stable.
 
-OpenPose/DWPose is generally a forgiving primary branch for the experimental inpaint path. Depth, luminance, color, and similar dense controls may compete strongly with prompt, reference, or editable-region guidance.
+OpenPose/DWPose is generally a forgiving primary branch for the inpaint path. Depth, luminance, color, and similar dense controls may compete strongly with prompt, reference, or editable-region guidance.
 
 
 ---

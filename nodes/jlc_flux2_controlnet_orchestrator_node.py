@@ -156,9 +156,9 @@ JLC Flux2 ControlNet Orchestrator
   - This stable Orchestrator exposes ordinary ControlNet hint images only.
 
   - Mask-aware inpaint/outpaint conditioning is implemented by the separate
-    **JLC Flux2 ControlNet In/Out-Paint** path.
+    stable **JLC Flux2 ControlNet Inpaint Adapter** path.
 
-  - Keeping the interfaces separate prevents experimental mask-specific
+  - Keeping the interfaces separate prevents mask-specific
     behavior from changing the validated ordinary ControlNet composition
     architecture.
 
@@ -197,12 +197,27 @@ JLC Flux2 ControlNet Orchestrator
   - Copyright (c) 2026 J. L. Córdova
 
   - Released under the **MIT License**.
+
+- Current Behavior
+  - Optional sampling_latent supplies advisory geometry; exact runtime checks
+    determine reuse and inline fallback. Persistent CPU retention is
+    independent of automatic preparation. Default inherit uses the current
+    server policy, initially environment-defined. Explicit override and clear
+    apply only on actual node execution; zero limits disable retention. The
+    last successful override controls this cache domain.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
 
+import torch
+
 from ..jlc_flux2_controlnet_versions import JLC_FLUX2_CONTROLNET_VERSION
 from ..jlc_flux2_controlnet.composition import JLCFlux2ComposedControl
+from ..jlc_flux2_controlnet.constants import EXPECTED_FLUX2_LATENT_CHANNELS
+from ..jlc_flux2_controlnet.hint_preparation import warm_control_hint
+from ..jlc_flux2_controlnet.hint_latent_cache import HINT_LATENT_CACHE
+from .cache_controls import apply_cache_controls, cache_control_inputs
 
 
 MAX_CONTROL_SLOTS = 4
@@ -224,7 +239,20 @@ MANIFEST = {
         "JLCFlux2ComposedControl runtime. Standard and Advanced interfaces "
         "support single-conditioning or shared positive/negative attachment. "
         "Stable ordinary-hint path; mask-aware inpaint/outpaint behavior remains "
-        "in the separate JLC Flux2 ControlNet In/Out-Paint implementation."
+        "in the separate stable JLC Flux2 ControlNet Inpaint Adapter."
+        " Optional sampling_latent supplies advisory geometry; exact runtime checks "
+        "determine reuse and inline fallback. Persistent CPU retention is independent"
+        " of automatic preparation. Default inherit uses the current server policy, "
+        "initially environment-defined. Explicit override and clear apply only on "
+        "actual node execution; zero limits disable retention. The last successful "
+        "override controls this cache domain."
+    ),
+    "base_package_version": JLC_FLUX2_CONTROLNET_VERSION,
+    "status": "stable",
+    "license": "MIT",
+    "node_ids": (
+        "JLCFlux2ControlNetOrchestrator",
+        "JLCFlux2ControlNetOrchestratorAdvanced",
     ),
 }
 
@@ -398,6 +426,24 @@ def _control_image_outputs(
     )
 
 
+def _sampling_geometry(latent) -> tuple[int, int] | None:
+    samples = latent.get("samples") if isinstance(latent, dict) else None
+    if not isinstance(samples, torch.Tensor) or samples.is_nested or samples.ndim != 4:
+        return None
+    if samples.shape[1] != EXPECTED_FLUX2_LATENT_CHANNELS or min(samples.shape[-2:]) <= 0:
+        return None
+    return int(samples.shape[-1]), int(samples.shape[-2])
+
+
+def _warm_composed_hints(controls, geometry):
+    if geometry is None:
+        return
+    seen_requests: set[str] = set()
+    for control in controls:
+        for child in control.children:
+            warm_control_hint(child, geometry, seen_requests)
+
+
 class JLCFlux2ControlNetOrchestrator:
     """Apply one to four detached branches from one shared side model."""
 
@@ -405,14 +451,14 @@ class JLCFlux2ControlNetOrchestrator:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "controlnet": ("JLC_FLUX2_CONTROLNET",),
-                "conditioning": ("CONDITIONING",),
-                "vae": ("VAE",),
-                "control_image_1": ("IMAGE",),
+                "controlnet": ("JLC_FLUX2_CONTROLNET", {"tooltip": "Loaded JLC FLUX.2 ControlNet side model."}),
+                "conditioning": ("CONDITIONING", {"tooltip": "Conditioning conditioning stream to process."}),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
+                "control_image_1": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "slot_count": (
                     "INT",
                     {
-                        "default": MAX_CONTROL_SLOTS,
+                        "default": 2,
                         "min": 1,
                         "max": MAX_CONTROL_SLOTS,
                         "step": 1,
@@ -425,58 +471,63 @@ class JLCFlux2ControlNetOrchestrator:
                 ),
                 "strength_1": (
                     "FLOAT",
-                    {"default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent_1": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent_1": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "diagnostics": ("BOOLEAN", {"default": True, "tooltip": "Log preparation, effective shared hint-latent cache policy and ControlNet lifecycle diagnostics when this node executes (default on)."}),
             },
             "optional": {
-                "control_image_2": ("IMAGE",),
+                "control_image_2": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "strength_2": (
                     "FLOAT",
-                    {"default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent_2": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent_2": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
-                "control_image_3": ("IMAGE",),
+                "control_image_3": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "strength_3": (
                     "FLOAT",
-                    {"default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent_3": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent_3": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
-                "control_image_4": ("IMAGE",),
+                "control_image_4": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "strength_4": (
                     "FLOAT",
-                    {"default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent_4": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent_4": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
+                "sampling_latent": (
+                    "LATENT",
+                    {"tooltip": "Optional input LATENT used by the sampler. Its dimensions guide early hint preparation."},
+                ),
+                **cache_control_inputs("hint-latent"),
             },
         }
 
@@ -489,8 +540,26 @@ class JLCFlux2ControlNetOrchestrator:
         "control_image_3",
         "control_image_4",
     )
+    OUTPUT_TOOLTIPS = (
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "VAE passed through for downstream conditioning preparation.",
+        "Active control image passed through for downstream use.",
+        "Active control image passed through for downstream use.",
+        "Active control image passed through for downstream use.",
+        "Active control image passed through for downstream use.",
+    )
     FUNCTION = "orchestrate"
-    CATEGORY = "Flux2 Controlnet"
+    CATEGORY = "JLC Flux2 ControlNet"
+    SEARCH_ALIASES = [
+        "multi ControlNet",
+        "ControlNet stack",
+        "CN orchestrator",
+    ]
+    DESCRIPTION = (
+        "Composes one to four ControlNet hints into a flat shared-model control on one "
+        "conditioning input. Supports eligible sampler-local preparation, advisory "
+        "sampling geometry and optional persistent hint-cache controls."
+    )
 
     def orchestrate(
         self,
@@ -515,8 +584,15 @@ class JLCFlux2ControlNetOrchestrator:
         start_percent_4=0.0,
         end_percent_4=1.0,
         slot_count=MAX_CONTROL_SLOTS,
+        sampling_latent=None,
+        override_cache_settings=False,
+        cache_enabled=True,
+        cache_max_entries=32,
+        cache_max_cpu_mb=256,
+        clear_cache_before_run=False,
     ):
         output = []
+        geometry = _sampling_geometry(sampling_latent)
 
         for tensor, metadata in conditioning:
             metadata_copy = metadata.copy()
@@ -553,12 +629,24 @@ class JLCFlux2ControlNetOrchestrator:
             orchestrated_control = JLCFlux2ComposedControl(
                 tuple(children),
                 diagnostics_enabled=bool(diagnostics),
+                sampling_geometry=geometry,
             )
 
             metadata_copy["control"] = orchestrated_control
             metadata_copy["control_apply_to_uncond"] = False
             output.append([tensor, metadata_copy])
 
+        apply_cache_controls(
+            HINT_LATENT_CACHE,
+            "hint-latent",
+            override_cache_settings=override_cache_settings,
+            cache_enabled=cache_enabled,
+            cache_max_entries=cache_max_entries,
+            cache_max_cpu_mb=cache_max_cpu_mb,
+            clear_cache_before_run=clear_cache_before_run,
+            diagnostics=diagnostics,
+        )
+        _warm_composed_hints((metadata["control"] for _, metadata in output), geometry)
         return (
             output,
             vae,
@@ -596,15 +684,15 @@ class JLCFlux2ControlNetOrchestratorAdvanced:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "controlnet": ("JLC_FLUX2_CONTROLNET",),
-                "positive": ("CONDITIONING",),
-                "negative": ("CONDITIONING",),
-                "vae": ("VAE",),
-                "control_image_1": ("IMAGE",),
+                "controlnet": ("JLC_FLUX2_CONTROLNET", {"tooltip": "Loaded JLC FLUX.2 ControlNet side model."}),
+                "positive": ("CONDITIONING", {"tooltip": "Positive conditioning stream to process."}),
+                "negative": ("CONDITIONING", {"tooltip": "Negative conditioning stream to process."}),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
+                "control_image_1": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "slot_count": (
                     "INT",
                     {
-                        "default": MAX_CONTROL_SLOTS,
+                        "default": 2,
                         "min": 1,
                         "max": MAX_CONTROL_SLOTS,
                         "step": 1,
@@ -617,58 +705,63 @@ class JLCFlux2ControlNetOrchestratorAdvanced:
                 ),
                 "strength_1": (
                     "FLOAT",
-                    {"default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent_1": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent_1": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "diagnostics": ("BOOLEAN", {"default": True, "tooltip": "Log preparation, effective shared hint-latent cache policy and ControlNet lifecycle diagnostics when this node executes (default on)."}),
             },
             "optional": {
-                "control_image_2": ("IMAGE",),
+                "control_image_2": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "strength_2": (
                     "FLOAT",
-                    {"default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent_2": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent_2": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
-                "control_image_3": ("IMAGE",),
+                "control_image_3": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "strength_3": (
                     "FLOAT",
-                    {"default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent_3": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent_3": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
-                "control_image_4": ("IMAGE",),
+                "control_image_4": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "strength_4": (
                     "FLOAT",
-                    {"default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.5, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent_4": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent_4": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
+                "sampling_latent": (
+                    "LATENT",
+                    {"tooltip": "Optional input LATENT used by the sampler. Its dimensions guide early hint preparation."},
+                ),
+                **cache_control_inputs("hint-latent"),
             },
         }
 
@@ -682,8 +775,27 @@ class JLCFlux2ControlNetOrchestratorAdvanced:
         "control_image_3",
         "control_image_4",
     )
+    OUTPUT_TOOLTIPS = (
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "VAE passed through for downstream conditioning preparation.",
+        "Active control image passed through for downstream use.",
+        "Active control image passed through for downstream use.",
+        "Active control image passed through for downstream use.",
+        "Active control image passed through for downstream use.",
+    )
     FUNCTION = "orchestrate"
-    CATEGORY = "Flux2 Controlnet"
+    CATEGORY = "JLC Flux2 ControlNet"
+    SEARCH_ALIASES = [
+        "multi ControlNet advanced",
+        "ControlNet stack CFG",
+        "CN orchestrator advanced",
+    ]
+    DESCRIPTION = (
+        "Attaches one shared flat composition of one to four ControlNet hints to "
+        "positive and negative conditioning. Supports advisory geometry, eligible "
+        "sampler-local preparation and optional persistent hint-cache controls."
+    )
 
     def orchestrate(
         self,
@@ -709,6 +821,12 @@ class JLCFlux2ControlNetOrchestratorAdvanced:
         start_percent_4=0.0,
         end_percent_4=1.0,
         slot_count=MAX_CONTROL_SLOTS,
+        sampling_latent=None,
+        override_cache_settings=False,
+        cache_enabled=True,
+        cache_max_entries=32,
+        cache_max_cpu_mb=256,
+        clear_cache_before_run=False,
     ):
         for conditioning in (positive, negative):
             for _, metadata in conditioning:
@@ -742,10 +860,24 @@ class JLCFlux2ControlNetOrchestratorAdvanced:
             slot_count=slot_count,
         )
 
+        geometry = _sampling_geometry(sampling_latent)
         composed_control = JLCFlux2ComposedControl(
             tuple(children),
             diagnostics_enabled=bool(diagnostics),
+            sampling_geometry=geometry,
         )
+        apply_cache_controls(
+            HINT_LATENT_CACHE,
+            "hint-latent",
+            override_cache_settings=override_cache_settings,
+            cache_enabled=cache_enabled,
+            cache_max_entries=cache_max_entries,
+            cache_max_cpu_mb=cache_max_cpu_mb,
+            clear_cache_before_run=clear_cache_before_run,
+            diagnostics=diagnostics,
+        )
+        if positive or negative:
+            _warm_composed_hints((composed_control,), geometry)
 
         return (
             _attach_clean_composed_control(positive, composed_control),

@@ -21,7 +21,13 @@ JLC Flux2 ControlNet
         • JLC Flux2 ControlNet Orchestrator
         • JLC Flux2 ControlNet Orchestrator Advanced
         • JLC Flux2 Reference Image Orchestrator
-        • JLC Flux2 Hint Latent Cache Prep
+        • JLC Flux2 ControlNet Inpaint Adapter
+        • JLC Flux2 ControlNet Inpaint Adapter Advanced
+        • JLC Flux2 Conditioning Cache Prep
+        • JLC Conditional Save Image
+        • JLC Flux2 ControlNet Latents Cache - Deprecated
+        • JLC Flux2 Reference Latents Cache - Deprecated
+        • JLC Flux2 Inpaint Context Cache - Deprecated
 
 - Package Registration
   - ComfyUI loads the package located in `custom_nodes/<repo_name>/` and reads
@@ -39,6 +45,15 @@ JLC Flux2 ControlNet
 
   - Copyright (c) 2026 J. L. Córdova
   - Released under the **MIT License**.
+
+- Current Behavior
+  - Eligible hint and inpaint context requests prepare automatically within the
+    native sampling invocation, with exact runtime fallback. Reference
+    preparation remains upstream; the unified utility provides optional
+    explicit preparation. Independent persistent CPU cache policies govern
+    retention.
+  - SPDX-License-Identifier: MIT
+  - ComfyUI: https://github.com/comfyanonymous/ComfyUI
 """
 
 from __future__ import annotations
@@ -92,6 +107,7 @@ from .nodes.jlc_conditional_save_image_node import (
 )
 
 
+
 __version__ = JLC_FLUX2_CONTROLNET_VERSION
 
 
@@ -134,13 +150,13 @@ NODE_DISPLAY_NAME_MAPPINGS = {
         "\u2003JLC Flux2 Reference Image Orchestrator"
     ),
 
-    "JLCFlux2ControlNetInpaintAdapter": "\u2003JLC Flux2 ControlNet Inpaint Adapter - Experimental",
-    "JLCFlux2ControlNetInpaintAdapterAdvanced": "\u2003JLC Flux2 ControlNet Inpaint Adapter Advanced - Experimental",
+    "JLCFlux2ControlNetInpaintAdapter": "\u2003JLC Flux2 ControlNet Inpaint Adapter",
+    "JLCFlux2ControlNetInpaintAdapterAdvanced": "\u2003JLC Flux2 ControlNet Inpaint Adapter Advanced",
 
     # Flux2 utility nodes
-    "JLCFlux2HintLatentCachePrep": "\u2003JLC Flux2 ControlNet Latents Cache",
-    "JLCFlux2ReferenceLatentCachePrep": "\u2003JLC Flux2 Reference Latents Cache",
-    "JLCFlux2InpaintContextCachePrep": "\u2003JLC Flux2 Inpaint Context Cache - Experimental",
+    "JLCFlux2HintLatentCachePrep": "\u2003JLC Flux2 ControlNet Latents Cache - Deprecated",
+    "JLCFlux2ReferenceLatentCachePrep": "\u2003JLC Flux2 Reference Latents Cache - Deprecated",
+    "JLCFlux2InpaintContextCachePrep": "\u2003JLC Flux2 Inpaint Context Cache - Deprecated",
     "JLCFlux2ConditioningCachePrep": "\u2003JLC Flux2 Conditioning Cache Prep",
     "JLCConditionalSaveImage": "\u2003JLC Conditional Save Image",
 }

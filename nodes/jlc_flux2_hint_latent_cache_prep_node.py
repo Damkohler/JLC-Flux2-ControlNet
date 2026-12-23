@@ -1,6 +1,6 @@
 """
-JLC Flux2 ControlNet Latents Cache
---------------------------------
+JLC Flux2 ControlNet Latents Cache - Deprecated
+------------------------------------------------
 
 - JLC Flux2 ControlNet
   - This node is part of the **JLC Flux2 ControlNet** package developed
@@ -8,6 +8,14 @@ JLC Flux2 ControlNet Latents Cache
 
   - Repository
     https://github.com/Damkohler/JLC-Flux2-ControlNet
+
+- Node Lifecycle
+  - This specialized preparation interface is deprecated and retained for
+    existing workflow compatibility. New workflows should use ordinary
+    automatic conditioning preparation for supported configurations, with
+    Alternative C preparing eligible ControlNet and Inpaint requests at
+    sampler entry. Use JLC Flux2 Conditioning Cache Prep when explicit
+    preparation is desired.
 
 - Node Purpose
   - The **JLC Flux2 ControlNet Latents Cache** node pre-populates the bounded,
@@ -56,6 +64,11 @@ JLC Flux2 ControlNet Latents Cache
 
   - Copyright (c) 2026 J. L. Córdova
   - Released under the **MIT License**.
+
+- Current Behavior
+  - The shared hint request and persistent cache remain supported independently
+    of this deprecated interface.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -69,28 +82,39 @@ import torch
 
 import comfy.controlnet
 import comfy.latent_formats
-import comfy.model_management
-import comfy.utils
 
 from ..jlc_flux2_controlnet.constants import PROJECT_LOG_PREFIX
 from ..jlc_flux2_controlnet.hint_latent_cache import (
     HINT_LATENT_CACHE,
     clear_hint_latent_cache,
     hint_latent_cache_info,
-    make_hint_latent_cache_key,
 )
+
+from ..jlc_flux2_controlnet.hint_preparation import prepare_hint_latent
 
 
 MANIFEST = {
-    "name": "JLC Flux2 ControlNet Latents Cache",
+    "name": "JLC Flux2 ControlNet Latents Cache - Deprecated",
     "version": JLC_FLUX2_CONTROLNET_VERSION,
     "author": "J. L. Córdova",
+    "status": "deprecated",
     "description": (
+        "Deprecated specialized preparation interface retained for existing "
+        "workflows. Prefer automatic preparation in supported configurations "
+        "(Alternative C for eligible ControlNet and Inpaint requests), or "
+        "JLC Flux2 Conditioning Cache Prep for explicit preparation. "
         "Pre-populates the bounded CPU cache for reusable FLUX.2 ControlNet "
         "hint latents without executing the base model, ControlNet side model, "
         "or sampler. The node is branch-driven rather than an independent "
         "output sink, allowing a lazy Switch or Group Controller to suppress "
         "the inactive preparation path."
+        " The shared hint request and persistent cache remain supported independently"
+        " of this deprecated interface."
+    ),
+    "base_package_version": JLC_FLUX2_CONTROLNET_VERSION,
+    "license": "MIT",
+    "node_ids": (
+        "JLCFlux2HintLatentCachePrep",
     ),
 }
 
@@ -174,17 +198,33 @@ class JLCFlux2HintLatentCachePrep:
     path or the inference path should run.
     """
 
-    CATEGORY = "Flux2 Latents Cache/utils"
+    DEPRECATED = True
+    DESCRIPTION = (
+        "Deprecated specialized hint-latent preparation for existing workflows. "
+        "Prepares one to four hints in the persistent CPU cache. Prefer automatic "
+        "preparation (Alternative C for eligible hint and inpaint requests) or JLC "
+        "Flux2 Conditioning Cache Prep for explicit preparation."
+    )
+    CATEGORY = "JLC Flux2 ControlNet/Deprecated"
+    SEARCH_ALIASES = [
+        "hint latent cache",
+        "legacy ControlNet cache",
+    ]
     FUNCTION = "prepare"
     RETURN_TYPES = ("IMAGE", "BOOLEAN", "STRING")
     RETURN_NAMES = ("control_image_1", "cache_set", "cache_report")
+    OUTPUT_TOOLTIPS = (
+        "Active control image passed through for downstream use.",
+        "Whether the requested persistent preparation completed successfully.",
+        "JSON report of preparation, cache hits and admission results.",
+    )
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "vae": ("VAE",),
-                "control_image_1": ("IMAGE",),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
+                "control_image_1": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "width": (
                     "INT",
                     {
@@ -207,20 +247,20 @@ class JLCFlux2HintLatentCachePrep:
                 ),
                 "slot_count": (
                     "INT",
-                    {
+                    {"tooltip": "Number of active image slots. Higher slots are ignored.",
                         "default": 4,
                         "min": 1,
                         "max": _MAX_HINT_SLOTS,
                         "step": 1,
                     },
                 ),
-                "clear_before_prepare": ("BOOLEAN", {"default": False}),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "clear_before_prepare": ("BOOLEAN", {"tooltip": "Clear the corresponding shared persistent cache before preparing the requested entries.", "default": False}),
+                "diagnostics": ("BOOLEAN", {"tooltip": "Enable detailed preparation and cache diagnostics in the server log.", "default": True}),
             },
             "optional": {
-                "control_image_2": ("IMAGE",),
-                "control_image_3": ("IMAGE",),
-                "control_image_4": ("IMAGE",),
+                "control_image_2": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
+                "control_image_3": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
+                "control_image_4": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
             },
         }
 
@@ -258,7 +298,7 @@ class JLCFlux2HintLatentCachePrep:
         compression_ratio = _FLUX2_CONTROL_COMPRESSION_RATIO * int(
             vae.spacial_compression_encode()
         )
-        expected_w, expected_h, target_pixel_width, target_pixel_height = _validate_target_geometry(
+        expected_w, expected_h, _, _ = _validate_target_geometry(
             int(width),
             int(height),
             compression_ratio,
@@ -281,73 +321,34 @@ class JLCFlux2HintLatentCachePrep:
             control_image_3,
             control_image_4,
         ):
-            control_hint = _image_to_control_hint(image)
-            cache_request = make_hint_latent_cache_key(
-                image=control_hint,
+            result = prepare_hint_latent(
+                _image_to_control_hint(image),
                 target_latent_width=expected_w,
                 target_latent_height=expected_h,
-                target_pixel_width=target_pixel_width,
-                target_pixel_height=target_pixel_height,
                 vae=vae,
+                control_compression_ratio=_FLUX2_CONTROL_COMPRESSION_RATIO,
                 preprocess_image=preprocess_image,
                 interpolation=upscale_algorithm,
-                resize_mode="common_upscale",
-                crop_mode="center",
                 latent_format=latent_format,
-            )
-
-            cached = HINT_LATENT_CACHE.get(
-                cache_request,
                 diagnostics=bool(diagnostics),
             )
-            if cached is not None:
+            if result.hit:
                 hits += 1
                 prepared += 1
                 continue
 
             misses += 1
-            if diagnostics:
-                logging.info(
-                    "%s Hint-latent prep slot %d cache miss: encoding control image; key=%s.",
-                    PROJECT_LOG_PREFIX,
-                    slot_index,
-                    cache_request.short_key,
-                )
-
-            hint = comfy.utils.common_upscale(
-                control_hint,
-                target_pixel_width,
-                target_pixel_height,
-                upscale_algorithm,
-                "center",
-            )
-            hint = preprocess_image(hint)
-
-            loaded_models = comfy.model_management.loaded_models(
-                only_currently_used=True
-            )
-            try:
-                hint = vae.encode(hint.movedim(1, -1))
-            finally:
-                comfy.model_management.load_models_gpu(loaded_models)
-
-            hint = latent_format.process_in(hint)
-
-            if HINT_LATENT_CACHE.put(
-                cache_request,
-                hint,
-                diagnostics=bool(diagnostics),
-            ):
+            if result.inserted:
                 inserted += 1
                 prepared += 1
             else:
                 skipped += 1
-                if diagnostics:
+                if diagnostics and result.request is not None:
                     logging.info(
                         "%s Hint-latent prep slot %d cache insert skipped; key=%s.",
                         PROJECT_LOG_PREFIX,
                         slot_index,
-                        cache_request.short_key,
+                        result.request.short_key,
                     )
 
         info = hint_latent_cache_info()

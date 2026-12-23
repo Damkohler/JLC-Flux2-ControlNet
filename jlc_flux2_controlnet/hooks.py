@@ -3,6 +3,16 @@
 No ComfyUI method or class is replaced globally. The wrapper is delivered by a
 native TransformerOptionsHook. Single controls and explicit non-recursive
 composites share the same native double-block injection seam.
+
+The native OUTER_SAMPLE and PREPARE_SAMPLING wrappers provide guarded
+invocation-local preparation before model loading where eligible. Unsupported
+configurations retain runtime fallback.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -372,8 +382,23 @@ def flux2_injection_wrapper(
     )
 
 
+def _sampler_preparation_available():
+    extension = comfy.patcher_extension
+    if not all(hasattr(extension.WrappersMP, boundary) for boundary in (
+        "OUTER_SAMPLE", "PREPARE_SAMPLING", "SAMPLER_SAMPLE", "PREDICT_NOISE", "CALC_COND_BATCH",
+    )) or not callable(getattr(extension, "get_all_wrappers", None)):
+        return False
+
+    from comfy import samplers
+    return (
+        isinstance(getattr(samplers, "KSAMPLER", None), type)
+        and isinstance(getattr(samplers, "KSAMPLER_NAMES", None), (list, tuple))
+        and getattr(samplers, "k_diffusion_sampling", None) is not None
+    )
+
+
 def make_injection_hook_group() -> comfy.hooks.HookGroup:
-    """Create a clone-safe hook group containing one stateless wrapper."""
+    """Deliver stateless residual and sampler lifecycle wrappers with conditioning."""
     transformer_dict: dict = {}
     comfy.patcher_extension.add_wrapper_with_key(
         comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL,
@@ -381,6 +406,18 @@ def make_injection_hook_group() -> comfy.hooks.HookGroup:
         flux2_injection_wrapper,
         transformer_dict,
     )
+
+    wrappers = comfy.patcher_extension.WrappersMP
+    if _sampler_preparation_available():
+        from . import sampler_preparation
+
+        for boundary, wrapper in (
+            (wrappers.OUTER_SAMPLE, sampler_preparation.outer_sample),
+            (wrappers.PREPARE_SAMPLING, sampler_preparation.prepare_sampling),
+        ):
+            comfy.patcher_extension.add_wrapper_with_key(
+                boundary, sampler_preparation.WRAPPER_KEY, wrapper, transformer_dict
+            )
 
     group = comfy.hooks.HookGroup()
     group.add(

@@ -1,13 +1,14 @@
 # Performance and Memory
 
-> [!NOTE]
-> **Documentation status: Draft for Release 1.0.0.**  
-> This page follows the current release implementation and supplied workflows, but remains under editorial review. The source code and current ComfyUI node interfaces are authoritative for exact behavior.
+FLUX.2-dev plus the compact Union ControlNet side model is a demanding workload. The v1.2.0 preparation architecture preserves native ComfyUI model management and shared side-model ownership while reducing avoidable late static VAE preparation in eligible requests.
 
+**Automatic conditioning preparation and caching — no additional workflow wiring or manual cache management required.** Ordinary qualifying workflows use the existing sampler and usual inputs. Reference encoding or reuse takes place upstream in the Reference Image Orchestrator. Eligible ControlNet hints and inpaint context prepare at the native sampler boundary before native joint model loading, using the actual sampling geometry and, for an inpaint host, the final Adapter VAE.
 
-FLUX.2-dev plus the compact Union ControlNet side model is a demanding workload. Release 1.0.0 focuses on correct ComfyUI lifecycle integration, shared model ownership, and elimination of avoidable static preparation—not on making every high-resolution branch combination inexpensive.
+See [Automatic Conditioning Preparation and Caching](latent-caching.md) for the full eligibility, key and lifetime contract.
 
 ## Main cost drivers
+
+The base FLUX.2 denoiser continues to execute at each sampling step. Static conditioning preparation reduces repeated VAE work while the native denoising, side-branch execution and reference-token attention costs remain.
 
 ### Output resolution
 
@@ -15,7 +16,7 @@ Higher output resolution increases target token count, activation size, VAE work
 
 ### Active ControlNet branches
 
-The Orchestrator shares one side-model weight set, but each active branch still executes the side model independently during denoising. Sharing weights prevents model duplication; it does not make four branches cost the same as one.
+The Orchestrator shares one side-model weight set, but each active branch still executes the side model independently during denoising. Sharing weights prevents model duplication. Four active branches still incur their own side-model computations.
 
 ### Reference images
 
@@ -23,37 +24,47 @@ Reference images add native reference tokens to the FLUX.2 image sequence. Every
 
 ### Inpainting preparation
 
-Without a warm inpaint-context cache, the masked source image must be VAE-encoded during initial runtime preparation. The experimental cache removes that repeated static encode on a matching hit, but it does not reduce denoising cost.
+The eligible host's packed mask and masked-source latent can be prepared in the invocation-local working set even when the persistent cache is cold. A matching persistent entry avoids repeated VAE encoding. An unavailable or unmatched local result falls back to a matching persistent entry or inline preparation, which may require a late encode. Denoising cost remains.
 
 ## What the implementation optimizes
 
-- Deferred checkpoint materialization allows the text encoder and other models to load before the side checkpoint is read.
+- Deferred checkpoint ownership avoids reading the full side checkpoint at Loader-node execution. Native discovery can materialize it before joint model loading, including earlier discovery during graph execution.
 - ComfyUI `CoreModelPatcher` ownership participates in normal loading and offloading.
 - Orchestrator children share one model owner and weight set.
 - Exact zero-strength branches do not stage or execute the side model.
 - Hint, reference, and inpaint-context caches retain only bounded CPU tensors.
-- Reference and hint prewarming can reduce VAE model churn.
-- Inpaint-context prewarming removes the former first-step masked-source encode cliff.
+- Upstream reference preparation and eligible automatic hint/context staging can reduce avoidable late VAE encoding and model-management churn.
+- Earlier node-local advisory warming through either Orchestrator's optional `sampling_latent` and the maintained unified explicit tool remain available when useful. The actual sampler request determines whether an earlier prepared value can be reused.
+
+## Independent memory budgets
+
+- Three independent process-local persistent CPU caches (hint, reference and inpaint context) default to 32 entries and 256 MiB each, subject to their configuration. Clearing, eviction and refusal affect future persistent reuse.
+- The sampler's invocation-local working set retains independently owned detached CPU hint and context tensors with a separate 128 MiB and 64-request limit per invocation, and the same aggregate process cap including reservations. Conservative estimates may defer a request. The scope frees its payload on completion, interruption or exception.
+- A persistent admission refusal need not prevent a local result from serving the current sample. The optional unified explicit preparation node requires successful hits or inserts for all active requests, or a valid no-op, and reports an incomplete preparation as an error.
+
+These limits describe retained conditioning payload, not total RAM or VRAM use. Native VAE encoding, transient copies, model weights, active tensors, allocator reserves, offloading and other workflows also consume memory.
 
 ## Validation snapshot
 
-A warmed 1024 × 1536 validation run with:
+The earlier Release 1.0.0-era observation was a warmed 1024 × 1536 run of approximately 119.38 seconds on an RTX 4090 Laptop GPU with 16 GB VRAM:
 
 - three reduced-size reference images;
 - OpenPose/DWPose as the host;
 - conservative luminance and depth auxiliaries;
 - three active ControlNet branches;
-- warmed hint, reference, and inpaint-context caches;
+- warmed hint, reference and inpaint-context caches.
 
-completed in approximately 119.38 seconds on the development RTX 4090 Laptop GPU with 16 GB VRAM.
+The surviving historical description does not record its step count or a paired timing baseline, so this is a dated observation. The same three-branch setup could exhibit visible conditioning conflict.
 
-That result confirms that the cache architecture removes the former preparation bottleneck. It is not a universal benchmark. The same three-branch setup can still exhibit visible conditioning conflict even when runtime is acceptable.
+For v1.2.0, controlled full-size comparisons used a 1152 × 1280 generation canvas, ten references (maximum dimension 800 pixels), four ControlNet branches, one inpaint context, two LoRAs, eight Euler steps and matched realized inputs. The two arms compared the already prepared advisory path with automatic sampler-local preparation. Both performed 15 early VAE encodes and zero late encodes on the fresh-worker cold runs. The seed-changing warm pair used no static encodes. The automatic path retained five static hint/context requests, and both matched pairs completed with exact observed outputs. Timings, comparison baselines, compact fixtures, capacity-limited and batched observations and investigator-reported results are recorded in [Validation and Design History](../developer/validation-and-design-history.md).
+
+These controlled comparisons establish behavior for their measured configurations. Workload, cache state, host resource availability, native graph-output reuse and realized conditioning can change time and memory use. Universal improvement, cache hits or absence of late encodes is not established.
 
 ## Practical scaling strategy
 
 1. Validate one ControlNet at moderate resolution.
 2. Add reference images at reduced size.
-3. Warm static caches.
+3. Queue normal inference with diagnostics enabled, then change only the seed and queue again in the same ComfyUI process. This exercises warm sampling while allowing matching persistent entries and native graph-output reuse. Optional advisory or explicit prewarming may help otherwise-supported configurations.
 4. Increase output resolution.
 5. Add a second control.
 6. Add a third or fourth control only when visually justified.
@@ -63,6 +74,8 @@ Change one dimension at a time so performance regressions can be attributed.
 ## VRAM versus system RAM
 
 Dynamic model offloading can make a workflow fit in limited VRAM at the cost of transfer time and system-memory pressure. The caches themselves use CPU memory and are bounded, but FLUX.2 model management can use substantially more RAM than the cache totals.
+
+Qualified split-device routing assigned CLIP and a single diffusion model to separate GPUs. Native diffusion-model multi-GPU clones or additional multigpu models disable sampler-local preparation. They are a distinct native execution configuration. Check [automatic-preparation eligibility](latent-caching.md#automatic-preparation-eligibility) and the [qualified environment](../getting-started/installation.md#comfyui-compatibility-and-qualified-environment) before interpreting memory results. An eligible path can still encounter resource exhaustion.
 
 ## Diagnostics
 
@@ -75,7 +88,33 @@ Enable diagnostics while validating:
 - injection blocks;
 - inpaint-context source.
 
-Disable diagnostics for routine operation after the workflow is understood.
+Useful source-verified cues (the console includes the JLC log prefix and request details):
+
+| Message or report field | Interpretation |
+|---|---|
+| `Sampler-local preparation retained %d requests (%d bytes) before native model loading.` | Format of the retained-request summary. It appears for supported invocations with diagnostic controls. Zero retained requests can reflect eligibility or capacity. |
+| `Hint-latent cache miss: encoding control image` / `Hint-latent cache hit: reused CPU latent` | Persistent-cache lookup outcome. Interpret timing relative to model-loading and denoising logs. |
+| `Inpaint-context cache hit` / `Inpaint-context cache insert skipped` | Shared cache lookup/admission outcome. Inpaint runtime reports source values `sampler_prepared`, `local_reuse`, `shared_hit`, `inline_miss_inserted` or `inline_miss_uncached`. |
+| Reference Orchestrator `diagnostics_json` | `cache_hits`, `cache_misses`, `cache_inserts`, `cache_insert_skips`, `uncached_vae_encodes`, slot omission and cache information describe upstream reference work. |
+| Explicit unified `cache_report` | `complete`, `incomplete` (raises with report) or `no_cache_required` for inactive inputs. This is a separate explicit utility contract. |
+
+A missing sampler-local message alone is inconclusive. Diagnostics may be disabled, the hook or invocation may be ineligible, or no applicable nonzero control may be discovered. A miss alone does not prove late encoding. The diagnostic start-up environment setting `JLC_FLUX2_DISABLE_SAMPLER_PREP=1` disables sampler-local timing, preserving advisory and established runtime fallback. Ordinary operation leaves it unset.
+
+### Practical troubleshooting
+
+| Symptom | Checks and next action |
+|---|---|
+| Missing nodes or compatible Loader checkpoint | Check import/restart, supported native APIs and the safetensors header/model folder in [Installation](../getting-started/installation.md#common-installation-problems). |
+| No automatic preparation | Confirm diagnostics and actual supported native sampler/guider, positive matching 128-channel BCHW shapes, nonzero strengths, capability and wrapper guards. Regional conditioning may defer affected controls. See [eligibility](latent-caching.md#automatic-preparation-eligibility). |
+| Persistent miss, refusal or unexpected late VAE encode | Check exact image, mask, VAE, target geometry and preprocessing contracts, cache enablement and limits, and surrounding native joint-load order. A cold or changed request, eviction, local budget refusal or mismatched runtime request can require an encode. The established path can continue when valid and resources permit. |
+| Non-singleton hint source batch | Expect the ordinary persistent/stateful native broadcasting path for batched hints. Inpaint may qualify independently. See [composition and sampler boundaries](multi-controlnet-composition.md#composition-and-sampler-boundaries). |
+| Grouped CFG or mixed-control compatibility error | Check actual source and grouped diffusion batch, reference padding and chain structure. Recognized previous-control chains differ from arbitrary mixed graphs. Prefer the established standalone/flat paths and inspect the exact error. |
+| Incorrect mask or source dimensions | Match image, mask and clean/empty FLUX.2 latent canvas via the effective Adapter VAE, with equal or singleton-compatible source batches. Follow [In/Out-Painting](in-out-painting-experimental.md#exact-canvas-requirement). |
+| Split device or diffusion cloning | Verify actual CLIP/diffusion routing. Native diffusion-model cloning makes automatic staging ineligible. A different native sampler or competing wrapper can also defer staging. |
+| Excessive host or GPU memory pressure | Reduce output resolution, reference image dimensions/count or active branches. Check native model placement/offload and available RAM/VRAM. Keep independent cache budgets in perspective. |
+| Visual conditioning conflict | Isolate the primary sparse structural host before adding dense auxiliaries. Compare fixed-seed variations and mask boundaries. See [In/Out-Painting](in-out-painting-experimental.md#known-visual-limitations). |
+
+Record the host commit, Python/PyTorch/GPU, sampler/guider, actual latent and image/mask shapes, checkpoint/VAE, cache state, source batch, optional preparation and relevant console ordering or error when investigating. Disable diagnostics for routine operation after the workflow is understood.
 
 ## Visual conflict is not a performance failure
 
@@ -84,7 +123,7 @@ A dense third branch may be computationally fast after cache warming yet reduce 
 - **compute performance** — time, memory, staging, cache hits;
 - **conditioning performance** — whether prompt, reference, structural, and inpaint guidance agree.
 
-Release 1.0.0's practical high-end limit is often conditioning balance rather than cache or model-loading performance.
+High-end constraints depend on both computational resources and conditioning balance. Even a computationally successful run can exhibit visual conflicts.
 
 
 ---

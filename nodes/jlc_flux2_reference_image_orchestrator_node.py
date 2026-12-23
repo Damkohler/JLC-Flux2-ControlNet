@@ -85,6 +85,16 @@ JLC Flux2 Reference Image Orchestrator
   - Copyright (c) 2026 J. L. Córdova
 
   - Released under the **MIT License**.
+
+- Current Behavior
+  - Reference encoding occurs upstream of sampling. The unified utility is
+    optional explicit preparation; the historical Reference Latents Cache node
+    is deprecated. Persistent CPU retention is independent of automatic
+    preparation. Default inherit uses the current server policy, initially
+    environment-defined. Explicit override and clear apply only on actual node
+    execution; zero limits disable retention. The last successful override
+    controls this cache domain.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -98,6 +108,8 @@ import torch
 import node_helpers
 
 from ..jlc_flux2_controlnet_versions import JLC_FLUX2_CONTROLNET_VERSION
+
+from .cache_controls import apply_cache_controls, cache_control_inputs
 
 try:
     from ..jlc_flux2_controlnet.constants import PROJECT_LOG_PREFIX
@@ -133,10 +145,20 @@ MANIFEST = {
         "encoding across native reference-method changes. No reference "
         "weighting, latent scaling, fusion, pooling, or non-native "
         "composition is performed."
+        " Reference encoding occurs upstream of sampling. The unified utility is "
+        "optional explicit preparation; the historical Reference Latents Cache node "
+        "is deprecated. Persistent CPU retention is independent of automatic "
+        "preparation. Default inherit uses the current server policy, initially "
+        "environment-defined. Explicit override and clear apply only on actual node "
+        "execution; zero limits disable retention. The last successful override "
+        "controls this cache domain."
     ),
     "base_package_version": JLC_FLUX2_CONTROLNET_VERSION,
     "status": "stable",
     "license": "MIT",
+    "node_ids": (
+        "JLCFlux2ReferenceImageOrchestrator",
+    ),
 }
 
 
@@ -245,9 +267,9 @@ class JLCFlux2ReferenceImageOrchestrator:
     @classmethod
     def INPUT_TYPES(cls):
         required: dict[str, Any] = {
-            "positive": ("CONDITIONING",),
-            "negative": ("CONDITIONING",),
-            "vae": ("VAE",),
+            "positive": ("CONDITIONING", {"tooltip": "Positive conditioning stream to process."}),
+            "negative": ("CONDITIONING", {"tooltip": "Negative conditioning stream to process."}),
+            "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
             "apply_to": (
                 APPLY_TO_MODES,
                 {
@@ -295,50 +317,16 @@ class JLCFlux2ReferenceImageOrchestrator:
                 },
             )
 
-        required.update(
-            {
-                "cache_enabled": (
-                    "BOOLEAN",
-                    {
-                        "default": True,
-                        "tooltip": (
-                            "Use the bounded CPU reference-latent cache to avoid "
-                            "repeated VAE encoding of unchanged prepared images."
-                        ),
-                    },
-                ),
-                "cache_max_entries": (
-                    "INT",
-                    {
-                        "default": 32,
-                        "min": 0,
-                        "max": 256,
-                        "step": 1,
-                    },
-                ),
-                "cache_max_cpu_mb": (
-                    "INT",
-                    {
-                        "default": 256,
-                        "min": 0,
-                        "max": 4096,
-                        "step": 16,
-                    },
-                ),
-                "clear_cache_before_run": (
-                    "BOOLEAN",
-                    {
-                        "default": False,
-                        "tooltip": "Clear the shared reference-latent cache first.",
-                    },
-                ),
-                "diagnostics": ("BOOLEAN", {"default": True}),
-            }
+        controls = cache_control_inputs("reference-latent")
+        override = controls.pop("override_cache_settings")
+        required.update(controls)
+        required["diagnostics"] = (
+            "BOOLEAN", {"default": True, "tooltip": "Log reference preparation and effective shared reference-cache policy."}
         )
 
-        optional: dict[str, Any] = {}
+        optional: dict[str, Any] = {"override_cache_settings": override}
         for index in range(1, MAX_REFERENCE_SLOTS + 1):
-            optional[f"reference_image_{index}"] = ("IMAGE",)
+            optional[f"reference_image_{index}"] = ("IMAGE", {"tooltip": "Reference image for this slot, encoded with the supplied VAE when active."})
 
         return {"required": required, "optional": optional}
 
@@ -374,12 +362,35 @@ class JLCFlux2ReferenceImageOrchestrator:
         "reference_image_10",
         "diagnostics_json",
     )
+    OUTPUT_TOOLTIPS = (
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "VAE passed through for downstream conditioning preparation.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "Active reference image passed through for downstream use.",
+        "JSON report of reference preparation, omitted slots and cache activity.",
+    )
     FUNCTION = "apply"
-    CATEGORY = "Flux2 Conditioning"
+    CATEGORY = "JLC Flux2 ControlNet"
+    SEARCH_ALIASES = [
+        "multiple reference images",
+        "multi-reference",
+        "reference conditioning",
+        "ref images",
+    ]
     DESCRIPTION = (
-        "Stable native FLUX.2 multi-reference orchestrator. Enabled images are "
-        "VAE-encoded or loaded from the JLC CPU reference-latent cache, then "
-        "appended in slot order through native reference_latents conditioning."
+        "Appends up to ten independently enabled reference-image latents in slot order "
+        "to native FLUX.2 conditioning. Encodes upstream-prepared images automatically, "
+        "with optional independent persistent CPU cache controls and native method "
+        "selection."
     )
 
     def _encode_one_reference(
@@ -482,6 +493,7 @@ class JLCFlux2ReferenceImageOrchestrator:
         cache_max_cpu_mb=256,
         clear_cache_before_run=False,
         diagnostics=True,
+        override_cache_settings=True,
         **kwargs,
     ):
         if vae is None:
@@ -490,24 +502,17 @@ class JLCFlux2ReferenceImageOrchestrator:
             )
 
         slot_count = max(1, min(MAX_REFERENCE_SLOTS, int(slot_count)))
-        cache_max_entries = max(0, int(cache_max_entries))
-        cache_max_cpu_bytes = max(0, int(cache_max_cpu_mb)) * 1024 * 1024
-
-        if clear_cache_before_run:
-            REFERENCE_LATENT_CACHE.clear(
-                reason="node_clear_before_run",
-                diagnostics=bool(diagnostics),
-            )
-
-        REFERENCE_LATENT_CACHE.configure(
-            max_entries=cache_max_entries,
-            max_cpu_bytes=cache_max_cpu_bytes,
-            enabled=bool(cache_enabled),
-            diagnostics=bool(diagnostics),
+        apply_cache_controls(
+            REFERENCE_LATENT_CACHE,
+            "reference-latent",
+            override_cache_settings=override_cache_settings,
+            cache_enabled=cache_enabled,
+            cache_max_entries=cache_max_entries,
+            cache_max_cpu_mb=cache_max_cpu_mb,
+            clear_cache_before_run=clear_cache_before_run,
+            diagnostics=diagnostics,
         )
-        cache_active = bool(cache_enabled) and bool(
-            REFERENCE_LATENT_CACHE.is_enabled()
-        )
+        cache_active = REFERENCE_LATENT_CACHE.is_enabled()
 
         stats: dict[str, Any] = {
             "node_version": REFERENCE_IMAGE_ORCHESTRATOR_VERSION,
@@ -523,7 +528,8 @@ class JLCFlux2ReferenceImageOrchestrator:
             ),
             "reference_preprocess_contract": _REFERENCE_PREP_CONTRACT,
             "slot_count": slot_count,
-            "cache_enabled_requested": bool(cache_enabled),
+            "cache_enabled_requested": bool(cache_enabled) if override_cache_settings else None,
+            "override_cache_settings": bool(override_cache_settings),
             "cache_active": cache_active,
             "cache_key_method_agnostic": True,
             "cache_hits": 0,

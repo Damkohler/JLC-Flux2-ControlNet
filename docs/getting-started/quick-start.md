@@ -93,10 +93,12 @@ References      -> JLC Flux2 Reference Latents Cache
 Image + mask    -> JLC Flux2 Inpaint Context Cache - Experimental
 ```
 
-Use one Boolean switch or branch controller so that:
+When using Conditional Save Image with the `cache_set` switching convention, use the Boolean selector so that:
 
-- `TRUE` executes cache preparation;
-- `FALSE` executes normal inference.
+- `FALSE` executes cache preparation;
+- `TRUE` executes normal inference.
+
+The default `save_when = TRUE` saves only the inference branch.
 
 The experimental Inpaint Context Cache `latent` input must come from the same **Empty Flux2 Latent** node used by the sampler. It must not come from the sampler output.
 

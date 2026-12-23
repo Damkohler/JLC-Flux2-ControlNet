@@ -1,3 +1,11 @@
+/*
+ * Title overlay keyed by all thirteen public registered identifiers. Native display-name spacing reserves room for the icon.
+ * Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+ * Concept and implementation by J. L. Córdova, with development assistance from
+ * ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+ * Copyright (c) 2026 J. L. Córdova. MIT License.
+ * SPDX-License-Identifier: MIT
+ */
 import { app } from "/scripts/app.js";
 
 const ICON_SIZE = 12;
@@ -16,6 +24,8 @@ const FLUX2_CONTROLNET_NODE_NAMES = new Set([
     "JLCFlux2ControlNetInpaintAdapterAdvanced",
     "JLCFlux2HintLatentCachePrep",
     "JLCFlux2ReferenceLatentCachePrep",
+    "JLCFlux2InpaintContextCachePrep",
+    "JLCFlux2ConditioningCachePrep",
     "JLCConditionalSaveImage",
 ]);
 

@@ -65,8 +65,10 @@ JLC Flux2 Conditioning Cache Prep
   - This node consumes the three released cache backends through shared helper
     functions and does not replace them.
 
-  - Existing workflows using the specialist cache-prep nodes remain valid and
-    unchanged.
+  - This maintained node is the supported explicit preparation interface.
+    Prefer ordinary automatic preparation in supported workflows, with
+    Alternative C preparing eligible ControlNet and Inpaint requests.
+    Existing workflows using the deprecated specialist nodes remain valid.
 
 - Attribution & License
   - Concept and implementation by **J. L. Córdova**
@@ -77,6 +79,13 @@ JLC Flux2 Conditioning Cache Prep
 
   - Copyright (c) 2026 J. L. Córdova
   - Released under the **MIT License**.
+
+- Current Behavior
+  - Explicit preparation is optional. Eligible sampler-local hint/context
+    preparation and upstream reference encoding are normal paths; unsupported
+    requests retain runtime fallback. Persistent admission is independent of
+    automatic preparation.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -114,12 +123,16 @@ MANIFEST = {
     "author": "J. L. Córdova",
     "description": (
         "Unified branch-driven preparation surface for the existing reference, "
-        "ControlNet hint, and experimental inpaint CPU cache backends. A "
+        "ControlNet hint, and inpaint CPU cache backends. A "
         "revisioned frontend wire contract distinguishes physically wired inputs "
         "that are muted/pruned at runtime from genuinely missing selected wires. "
         "If every selected domain is inactive, the node completes as "
         "no_cache_required without touching any backend. The IMAGE output is "
         "emitted only after every active selected cache entry is confirmed ready."
+        " Explicit preparation is optional. Eligible sampler-local hint/context "
+        "preparation and upstream reference encoding are normal paths; unsupported "
+        "requests retain runtime fallback. Persistent admission is independent of "
+        "automatic preparation."
     ),
     "base_package_version": JLC_FLUX2_CONTROLNET_VERSION,
     "cache_backends": (
@@ -128,25 +141,36 @@ MANIFEST = {
         "INPAINT_CONTEXT_CACHE",
     ),
     "input_connection_contract_revision": INPUT_CONNECTION_CONTRACT_REVISION,
-    "status": "experimental",
+    "status": "stable",
     "license": "MIT",
+    "node_ids": (
+        "JLCFlux2ConditioningCachePrep",
+    ),
 }
 
 
 class JLCFlux2ConditioningCachePrep:
     """Pre-warm any selected combination of the three existing cache domains."""
 
-    CATEGORY = "Flux2 Latents Cache/utils"
+    CATEGORY = "JLC Flux2 ControlNet/Utilities"
+    SEARCH_ALIASES = [
+        "conditioning cache",
+        "cache prewarm",
+        "explicit cache prep",
+    ]
     FUNCTION = "prepare"
     RETURN_TYPES = ("IMAGE", "BOOLEAN", "STRING")
     RETURN_NAMES = ("cache_ready_image", "cache_set", "cache_report")
+    OUTPUT_TOOLTIPS = (
+        "Image passed through when all requested preparation attempts succeed.",
+        "Whether the requested persistent preparation completed successfully.",
+        "JSON report of preparation, cache hits and admission results.",
+    )
     DESCRIPTION = (
-        "Pre-warms reference, ControlNet hint, and/or hard-mask inpaint caches. "
-        "Physically wired sockets may be muted/pruned and therefore absent at "
-        "runtime; genuinely missing selected wires remain errors. With no active "
-        "conditioning inputs, the node completes successfully as no_cache_required. "
-        "Otherwise, the first output becomes available only after all active "
-        "selected entries are cache hits or successful inserts."
+        "Optional explicit preparation of selected reference, ControlNet hint and "
+        "inpaint CPU-cache entries. Prefer automatic preparation where eligible; this "
+        "branch-driven utility confirms every active entry is ready, or reports "
+        "no_cache_required when all are inactive."
     )
 
     @classmethod
@@ -166,26 +190,26 @@ class JLCFlux2ConditioningCachePrep:
         }
         optional.update(
             {
-                f"reference_image_{index}": ("IMAGE",)
+                f"reference_image_{index}": ("IMAGE", {"tooltip": "Reference image for this active cache-preparation slot."})
                 for index in range(1, MAX_REFERENCE_IMAGES + 1)
             }
         )
         optional.update(
             {
-                f"control_image_{index}": ("IMAGE",)
+                f"control_image_{index}": ("IMAGE", {"tooltip": "Control hint for this active slot, prepared for the specified sampling geometry."})
                 for index in range(1, MAX_CONTROL_HINTS + 1)
             }
         )
         optional.update(
             {
-                "inpaint_image": ("IMAGE",),
-                "inpaint_mask": ("MASK",),
+                "inpaint_image": ("IMAGE", {"tooltip": "Source image used to prepare the mask-aware inpaint context."}),
+                "inpaint_mask": ("MASK", {"tooltip": "Mask defining the inpaint region for context preparation."}),
             }
         )
 
         return {
             "required": {
-                "vae": ("VAE",),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
                 "reference_count": (
                     "INT",
                     {
@@ -224,7 +248,7 @@ class JLCFlux2ConditioningCachePrep:
                         "tooltip": "Clear only the active cache domains before preparing them.",
                     },
                 ),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "diagnostics": ("BOOLEAN", {"tooltip": "Enable detailed preparation and cache diagnostics in the server log.", "default": True}),
                 "input_connection_contract": (
                     "STRING",
                     {

@@ -4,6 +4,14 @@ The cache stores only the final, unbroadcast control-image latent after the
 validated resize/crop, VAE encode, and Flux2 latent-format conversion path.
 Cached tensors are detached, contiguous CPU tensors. GPU tensors, residuals,
 per-step state, and side-model outputs are never retained here.
+
+Persistent retention is independent of invocation-local early preparation and runtime fallback.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations

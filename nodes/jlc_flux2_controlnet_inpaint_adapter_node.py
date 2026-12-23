@@ -1,18 +1,16 @@
 """
-JLC Flux2 ControlNet In/Out-Paint Adapter - Experimental
+JLC Flux2 ControlNet Inpaint Adapter
 ---------------------------------------------------------
 
-- Project and Release Status
-  - This node is part of **JLC Flux2 ControlNet Release 1.0.0**, developed by
-    **J. L. Córdova**.
+- Project and Status
+  - This node is part of **JLC Flux2 ControlNet**, developed by **J. L. Córdova**.
 
-  - The adapter is included as an **Experimental** feature. Its core FLUX.2
-    mask-aware conditioning path is operational and has been validated with
+  - The core FLUX.2 mask-aware conditioning path has been validated with
     standalone Apply conditioning, flat non-recursive Orchestrator composition,
     OpenPose/DWPose guidance, native reference-image conditioning, strict
     image/mask canvas validation, and the shared inpaint-context CPU cache.
 
-  - The node retains its own experimental revision while reporting the package
+  - The node retains its own adapter revision while reporting the package
     version through ``JLC_FLUX2_CONTROLNET_VERSION``.
 
 - Node Purpose
@@ -34,14 +32,14 @@ JLC Flux2 ControlNet In/Out-Paint Adapter - Experimental
 
         text / reference conditioning
         -> JLC Flux2 ControlNet Apply
-        -> JLC Flux2 ControlNet In/Out-Paint Adapter - Experimental
+        -> JLC Flux2 ControlNet Inpaint Adapter
         -> guider / sampler
 
   - Multi-ControlNet path:
 
         text / reference conditioning
         -> JLC Flux2 ControlNet Orchestrator
-        -> JLC Flux2 ControlNet In/Out-Paint Adapter - Experimental
+        -> JLC Flux2 ControlNet Inpaint Adapter
         -> guider / sampler
 
 - Single and Composed Control Behavior
@@ -90,11 +88,11 @@ JLC Flux2 ControlNet In/Out-Paint Adapter - Experimental
 
 - Canonical Inputs
   - The visible source-image input is named ``image`` and appears above
-    ``mask``. No compatibility alias is retained for the earlier experimental
+    ``mask``. No compatibility alias is retained for the earlier
     ``edit_canvas_image`` name.
 
-- Experimental Limitations
-  - The release deliberately retains the hard-mask contract. Experimental mask
+- Known Limitations
+  - The release deliberately retains the hard-mask contract. Mask
     expansion and feathering were removed after testing produced visible
     mask-shaped gray artifacts.
 
@@ -121,25 +119,44 @@ JLC Flux2 ControlNet In/Out-Paint Adapter - Experimental
 
   - Copyright (c) 2026 J. L. Córdova
   - Released under the **MIT License**.
+
+- Current Behavior
+  - Standard adapts one conditioning path; Advanced adapts positive and
+    negative conditioning. Eligible static context prepares at sampler entry;
+    exact runtime matching and inline fallback remain available. Persistent CPU
+    retention is independent of automatic preparation. Default inherit uses the
+    current server policy, initially environment-defined. Explicit override and
+    clear apply only on actual node execution; zero limits disable retention.
+    The last successful override controls this cache domain.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
 
 from ..jlc_flux2_controlnet_versions import JLC_FLUX2_CONTROLNET_VERSION
 from ..jlc_flux2_controlnet.control import JLCFlux2Control
+
+from ..jlc_flux2_controlnet.hint_preparation import warm_control_hint
+from ..jlc_flux2_controlnet.inpaint_context_cache import (
+    INPAINT_CONTEXT_CACHE,
+    make_inpaint_context_cache_key,
+    prepare_inpaint_context_tensors,
+    speculative_inpaint_batch,
+)
 from ..jlc_flux2_controlnet.composition import JLCFlux2ComposedControl
 from ..jlc_flux2_controlnet.inpaint_control import JLCFlux2InpaintControl
+from .cache_controls import apply_cache_controls, cache_control_inputs
 
 
-EXPERIMENTAL_VERSION = "0.4.0"
+ADAPTER_VERSION = "0.4.0"
 
 
 MANIFEST = {
-    "name": "JLC Flux2 ControlNet In/Out-Paint Adapter - Experimental",
-    "version": EXPERIMENTAL_VERSION,
+    "name": "JLC Flux2 ControlNet Inpaint Adapter",
+    "version": ADAPTER_VERSION,
     "author": "J. L. Córdova",
     "description": (
-        "Experimental downstream FLUX.2 mask-aware ControlNet adapter for "
+        "Downstream FLUX.2 mask-aware ControlNet adapter for "
         "standalone JLC Flux2 ControlNet Apply workflows and validated "
         "non-recursive multi-ControlNet Orchestrator workflows. It attaches "
         "one hard binary editable-region mask, one source image, and one "
@@ -147,6 +164,13 @@ MANIFEST = {
         "ControlNet branch while preserving structural hints, native reference "
         "conditioning, strength/timestep policy, DynamicVRAM restoration, and "
         "the clean sampler-latent workflow."
+        " Standard adapts one conditioning path; Advanced adapts positive and "
+        "negative conditioning. Eligible static context prepares at sampler entry; "
+        "exact runtime matching and inline fallback remain available. Persistent CPU "
+        "retention is independent of automatic preparation. Default inherit uses the "
+        "current server policy, initially environment-defined. Explicit override and "
+        "clear apply only on actual node execution; zero limits disable retention. "
+        "The last successful override controls this cache domain."
     ),
     "capabilities": (
         "single_controlnet_apply",
@@ -173,7 +197,7 @@ MANIFEST = {
     },
     "workflow_position": (
         "JLC Flux2 ControlNet Apply or Orchestrator",
-        "JLC Flux2 ControlNet In/Out-Paint Adapter Experimental",
+        "JLC Flux2 ControlNet In/Out-Paint Adapter",
         "Guider or Sampler",
     ),
     "canonical_inputs": ("image", "mask"),
@@ -184,10 +208,14 @@ MANIFEST = {
         "image_and_mask_must_exactly_match_the_sampling_canvas",
         "additional_dense_controlnet_branches_are_not_mask_gated",
     ),
-    "status": "experimental",
+    "status": "stable",
     "release_track": f"JLC Flux2 ControlNet {JLC_FLUX2_CONTROLNET_VERSION}",
     "base_package_version": JLC_FLUX2_CONTROLNET_VERSION,
     "license": "MIT",
+    "node_ids": (
+        "JLCFlux2ControlNetInpaintAdapter",
+        "JLCFlux2ControlNetInpaintAdapterAdvanced",
+    ),
 }
 
 
@@ -298,6 +326,7 @@ def _upgrade_control_object(control, *, vae, mask, image, diagnostics):
         return JLCFlux2ComposedControl(
             children,
             diagnostics_enabled=bool(diagnostics),
+            sampling_geometry=control.sampling_geometry,
         )
 
     if isinstance(control, (JLCFlux2Control, JLCFlux2InpaintControl)):
@@ -352,26 +381,71 @@ def _upgrade_conditioning(
     return output
 
 
+def _warm_upgraded_controls(controls):
+    seen_hints: set[str] = set()
+    seen_contexts: set[str] = set()
+    for control in controls:
+        if not isinstance(control, JLCFlux2ComposedControl) or control.sampling_geometry is None:
+            continue
+        host = control.children[_inpaint_host_index(control.children)]
+        if host.strength == 0.0 or host.vae is None:
+            continue
+        warm_control_hint(host, control.sampling_geometry, seen_hints)
+        _warm_inpaint_context(host, control.sampling_geometry, seen_contexts)
+
+
+def _warm_inpaint_context(host, geometry, seen_contexts):
+    if not INPAINT_CONTEXT_CACHE.is_enabled():
+        return
+    args = host._inpaint_preparation_args(*geometry)
+    if speculative_inpaint_batch(**args) is None:
+        return
+    request = make_inpaint_context_cache_key(**args)
+    if request.key in seen_contexts:
+        return
+    seen_contexts.add(request.key)
+    if INPAINT_CONTEXT_CACHE.get(request, diagnostics=host.diagnostics_enabled) is None:
+        mask_context, latent = prepare_inpaint_context_tensors(**args)
+        INPAINT_CONTEXT_CACHE.put(
+            request, mask_context, latent, diagnostics=host.diagnostics_enabled
+        )
+
+
 class JLCFlux2ControlNetInpaintAdapter:
-    EXPERIMENTAL = True
     """Attach one mask-aware context to existing JLC control conditioning."""
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "conditioning": ("CONDITIONING",),
-                "vae": ("VAE",),
-                "image": ("IMAGE",),
-                "mask": ("MASK",),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "conditioning": ("CONDITIONING", {"tooltip": "Conditioning conditioning stream to process."}),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
+                "image": ("IMAGE", {"tooltip": "Source image used to prepare the mask-aware inpaint context."}),
+                "mask": ("MASK", {"tooltip": "Mask defining the inpaint region for context preparation."}),
+                "diagnostics": ("BOOLEAN", {"default": True, "tooltip": "Log preparation, effective shared inpaint-context cache policy and adapter lifecycle diagnostics when this node executes (default on)."}),
             },
+            "optional": cache_control_inputs("inpaint-context"),
         }
 
     RETURN_TYPES = ("CONDITIONING", "VAE")
     RETURN_NAMES = ("conditioning", "vae")
+    OUTPUT_TOOLTIPS = (
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "VAE passed through for downstream conditioning preparation.",
+    )
     FUNCTION = "apply_inpaint_context"
-    CATEGORY = "Flux2 Controlnet"
+    CATEGORY = "JLC Flux2 ControlNet"
+    SEARCH_ALIASES = [
+        "inpainting",
+        "outpainting",
+        "mask adapter",
+    ]
+    DESCRIPTION = (
+        "Adds hard-mask inpaint/outpaint context to one conditioning path and the first "
+        "active ControlNet branch. Requires matching canvas geometry; eligible "
+        "sampler-local preparation and inline fallback support an independent persistent"
+        " context cache."
+    )
 
     def apply_inpaint_context(
         self,
@@ -380,43 +454,76 @@ class JLCFlux2ControlNetInpaintAdapter:
         image,
         mask,
         diagnostics,
+        override_cache_settings=False,
+        cache_enabled=True,
+        cache_max_entries=32,
+        cache_max_cpu_mb=256,
+        clear_cache_before_run=False,
     ):
         _validate_image_mask_pair(
             image, mask, node_name="JLC Flux2 ControlNet In/Out-Paint Adapter"
         )
+        upgraded_by_identity = {}
         output = _upgrade_conditioning(
             conditioning,
             vae=vae,
             mask=mask,
             image=image,
             diagnostics=diagnostics,
-            upgraded_by_identity={},
+            upgraded_by_identity=upgraded_by_identity,
             node_name="JLC Flux2 ControlNet In/Out-Paint Adapter",
         )
+        apply_cache_controls(
+            INPAINT_CONTEXT_CACHE,
+            "inpaint-context",
+            override_cache_settings=override_cache_settings,
+            cache_enabled=cache_enabled,
+            cache_max_entries=cache_max_entries,
+            cache_max_cpu_mb=cache_max_cpu_mb,
+            clear_cache_before_run=clear_cache_before_run,
+            diagnostics=diagnostics,
+        )
+        _warm_upgraded_controls(upgraded_by_identity.values())
         return (output, vae)
 
 
 class JLCFlux2ControlNetInpaintAdapterAdvanced:
-    EXPERIMENTAL = True
     """Attach one shared mask-aware context to positive and negative streams."""
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "positive": ("CONDITIONING",),
-                "negative": ("CONDITIONING",),
-                "vae": ("VAE",),
-                "image": ("IMAGE",),
-                "mask": ("MASK",),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "positive": ("CONDITIONING", {"tooltip": "Positive conditioning stream to process."}),
+                "negative": ("CONDITIONING", {"tooltip": "Negative conditioning stream to process."}),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
+                "image": ("IMAGE", {"tooltip": "Source image used to prepare the mask-aware inpaint context."}),
+                "mask": ("MASK", {"tooltip": "Mask defining the inpaint region for context preparation."}),
+                "diagnostics": ("BOOLEAN", {"default": True, "tooltip": "Log preparation, effective shared inpaint-context cache policy and adapter lifecycle diagnostics when this node executes (default on)."}),
             },
+            "optional": cache_control_inputs("inpaint-context"),
         }
 
     RETURN_TYPES = ("CONDITIONING", "CONDITIONING", "VAE")
     RETURN_NAMES = ("positive", "negative", "vae")
+    OUTPUT_TOOLTIPS = (
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "VAE passed through for downstream conditioning preparation.",
+    )
     FUNCTION = "apply_inpaint_context"
-    CATEGORY = "Flux2 Controlnet"
+    CATEGORY = "JLC Flux2 ControlNet"
+    SEARCH_ALIASES = [
+        "inpaint advanced",
+        "outpaint advanced",
+        "inpaint CFG",
+    ]
+    DESCRIPTION = (
+        "Adds shared hard-mask inpaint/outpaint context to positive and negative "
+        "conditioning and the first active ControlNet branch. Requires matching canvas "
+        "geometry; supports eligible preparation, inline fallback and independent "
+        "persistent cache controls."
+    )
 
     def apply_inpaint_context(
         self,
@@ -426,6 +533,11 @@ class JLCFlux2ControlNetInpaintAdapterAdvanced:
         image,
         mask,
         diagnostics,
+        override_cache_settings=False,
+        cache_enabled=True,
+        cache_max_entries=32,
+        cache_max_cpu_mb=256,
+        clear_cache_before_run=False,
     ):
         _validate_image_mask_pair(
             image, mask, node_name="JLC Flux2 ControlNet In/Out-Paint Adapter Advanced"
@@ -449,4 +561,15 @@ class JLCFlux2ControlNetInpaintAdapterAdvanced:
             upgraded_by_identity=upgraded_by_identity,
             node_name="JLC Flux2 ControlNet In/Out-Paint Adapter Advanced",
         )
+        apply_cache_controls(
+            INPAINT_CONTEXT_CACHE,
+            "inpaint-context",
+            override_cache_settings=override_cache_settings,
+            cache_enabled=cache_enabled,
+            cache_max_entries=cache_max_entries,
+            cache_max_cpu_mb=cache_max_cpu_mb,
+            clear_cache_before_run=clear_cache_before_run,
+            diagnostics=diagnostics,
+        )
+        _warm_upgraded_controls(upgraded_by_identity.values())
         return (positive_out, negative_out, vae)

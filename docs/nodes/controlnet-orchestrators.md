@@ -1,21 +1,18 @@
 # ControlNet Orchestrators
 
-> [!NOTE]
-> **Documentation status: Draft for Release 1.0.0.**  
-> This page follows the current release implementation and supplied workflows, but remains under editorial review. The source code and current ComfyUI node interfaces are authoritative for exact behavior.
-
-
 ## JLC Flux2 ControlNet Orchestrator
+
+Serialized identifier: `JLCFlux2ControlNetOrchestrator`
 
 **Status:** Stable
 
-The Orchestrator builds one flat composed control from one to four independently configured branches and attaches it to one conditioning stream.
+The Orchestrator builds one flat composed control from one to four independently configured branches and attaches it to one conditioning stream. Both variants deliver native preparation hooks through conditioning. Eligible hints prepare automatically before native joint model loading using actual sampling geometry. Ordinary qualifying workflows require no extra LATENT wiring or dedicated prep branch.
 
 ### Required inputs
 
 | Input | Type | Default | Notes |
 |---|---|---:|---|
-| `controlnet` | JLC ControlNet | — | One Loader output shared by all slots. |
+| `controlnet` | `JLC_FLUX2_CONTROLNET` | — | One Loader output shared by all slots. |
 | `conditioning` | CONDITIONING | — | Must contain no existing ControlNet. |
 | `vae` | VAE | — | Shared by all branches. |
 | `control_image_1` | IMAGE | — | Required. |
@@ -36,21 +33,39 @@ Slots 2–4 each expose:
 
 The frontend hides slots above `slot_count`; the backend also ignores stale hidden values.
 
+### Optional advisory input (both variants)
+
+| Input | Type | Default | Purpose |
+|---|---|---|---|
+| `sampling_latent` | LATENT | Unconnected | Supplies advisory sampling geometry for optional node-local persistent-cache warming. |
+
+If used, connect the same input latent used by the sampler. The node extracts positive spatial width and height from non-nested rank-4 FLUX.2 `samples` with 128 channels. Malformed or unsupported input is ignored. The value is advisory, and actual runtime geometry and full cache identity remain authoritative. The node warms eligible configured hints with their connected VAE (zero-strength branches are skipped and equivalent requests deduplicated). The Adapter can inherit the geometry and warm the upgraded host's hint and inpaint context using its final VAE. Persistent admission is optional for inference.
+
+```text
+Empty Flux2 Latent
+    ├── sampler latent_image
+    └── Orchestrator sampling_latent (optional)
+```
+
+See [automatic, advisory, explicit and fallback preparation](../guides/latent-caching.md#automatic-advisory-explicit-and-fallback-preparation).
+
 ### Outputs
 
 | Output | Type | Purpose |
 |---|---|---|
 | `conditioning` | CONDITIONING | Conditioning carrying the composed control. |
 | `vae` | VAE | Passthrough for downstream adapter/cache wiring. |
-| `control_image_1` … `control_image_4` | IMAGE | Active image passthroughs; inactive outputs are absent. |
+| `control_image_1` … `control_image_4` | IMAGE | Active connected image passthroughs. Inactive or unconnected outputs return `None`. |
 
 The image passthroughs are useful for cache-preparation branches and workflow routing.
 
 ## JLC Flux2 ControlNet Orchestrator Advanced
 
+Serialized identifier: `JLCFlux2ControlNetOrchestratorAdvanced`
+
 **Status:** Stable
 
-The Advanced variant accepts `positive` and `negative` and attaches the same composed-control object to both.
+The Advanced variant accepts `positive` and `negative` in place of `conditioning` and attaches the same composed-control object to both. All other inputs, defaults, branch controls and optional `sampling_latent` match the Basic variant.
 
 ### Outputs
 
@@ -78,7 +93,7 @@ This prevents accidental mixing of recursive and flat ownership models.
 
 ## Inpaint-host implication
 
-When the experimental In/Out-Paint Adapter is placed downstream, the first branch with nonzero strength becomes the single host for shared inpaint context. Branch order should therefore be deliberate.
+When either stable Inpaint Adapter is placed downstream, the first branch with nonzero strength becomes the single host for shared inpaint context. If all strengths are zero, the first child is selected but bypassed. Branch order should therefore be deliberate. See [In/Out-Paint Adapter Nodes](in-out-paint-adapter-experimental.md) and [composition boundaries](../guides/multi-controlnet-composition.md#composition-and-sampler-boundaries).
 
 
 ---

@@ -60,7 +60,7 @@ JLC Flux2 ControlNet Apply
 
   - Multiple Apply nodes may follow native chained-ControlNet semantics.
 
-  - For validated non-recursive two-ControlNet composition using a shared
+  - For validated non-recursive one-to-four-ControlNet composition using a shared
     side model, use the **JLC Flux2 ControlNet Orchestrator**.
 
 - Attribution & License
@@ -73,6 +73,13 @@ JLC Flux2 ControlNet Apply
   - Copyright (c) 2026 J. L. Córdova
 
   - Released under the **MIT License**.
+
+- Current Behavior
+  - Standard attaches to one conditioning input; Advanced shares a configured
+    branch across positive and negative conditioning. Eligible sampler-local
+    hint preparation occurs before native loading; exact runtime matching and
+    inline fallback cover remaining requests.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -92,6 +99,17 @@ MANIFEST = {
         "through or configure an invalid branch. Residuals are injected through "
         "a stateless native-model wrapper after FLUX.2 double blocks 0, 2, 4, "
         "and 6."
+        " Standard attaches to one conditioning input; Advanced shares a configured "
+        "branch across positive and negative conditioning. Eligible sampler-local "
+        "hint preparation occurs before native loading; exact runtime matching and "
+        "inline fallback cover remaining requests."
+    ),
+    "base_package_version": JLC_FLUX2_CONTROLNET_VERSION,
+    "status": "stable",
+    "license": "MIT",
+    "node_ids": (
+        "JLCFlux2ControlNetApplyDiagnostic",
+        "JLCFlux2ControlNetApplyAdvanced",
     ),
 }
 
@@ -112,30 +130,43 @@ class JLCFlux2ControlNetApplyDiagnostic:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "controlnet": ("JLC_FLUX2_CONTROLNET",),
-                "conditioning": ("CONDITIONING",),
-                "vae": ("VAE",),
-                "control_image": ("IMAGE",),
+                "controlnet": ("JLC_FLUX2_CONTROLNET", {"tooltip": "Loaded JLC FLUX.2 ControlNet side model."}),
+                "conditioning": ("CONDITIONING", {"tooltip": "Conditioning conditioning stream to process."}),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
+                "control_image": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "strength": (
                     "FLOAT",
-                    {"default": 0.75, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.75, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "diagnostics": ("BOOLEAN", {"tooltip": "Enable detailed preparation and cache diagnostics in the server log.", "default": True}),
             }
         }
 
     RETURN_TYPES = ("CONDITIONING",)
     RETURN_NAMES = ("conditioning",)
+    OUTPUT_TOOLTIPS = (
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+    )
     FUNCTION = "apply_controlnet"
-    CATEGORY = "Flux2 Controlnet"
+    CATEGORY = "JLC Flux2 ControlNet"
+    SEARCH_ALIASES = [
+        "apply ControlNet",
+        "single ControlNet",
+        "CN apply",
+    ]
+    DESCRIPTION = (
+        "Attaches one ControlNet hint to a single conditioning input, with independent "
+        "strength and timestep range. Eligible hints prepare automatically; runtime "
+        "fallback supports conventional chaining."
+    )
 
     def apply_controlnet(
         self,
@@ -180,31 +211,45 @@ class JLCFlux2ControlNetApplyAdvanced:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "controlnet": ("JLC_FLUX2_CONTROLNET",),
-                "positive": ("CONDITIONING",),
-                "negative": ("CONDITIONING",),
-                "vae": ("VAE",),
-                "control_image": ("IMAGE",),
+                "controlnet": ("JLC_FLUX2_CONTROLNET", {"tooltip": "Loaded JLC FLUX.2 ControlNet side model."}),
+                "positive": ("CONDITIONING", {"tooltip": "Positive conditioning stream to process."}),
+                "negative": ("CONDITIONING", {"tooltip": "Negative conditioning stream to process."}),
+                "vae": ("VAE", {"tooltip": "VAE used to encode the conditioning image latents."}),
+                "control_image": ("IMAGE", {"tooltip": "Control hint image for this slot. Resized to sampling geometry when prepared."}),
                 "strength": (
                     "FLOAT",
-                    {"default": 0.75, "min": 0.0, "max": 2.0, "step": 0.01},
+                    {"tooltip": "ControlNet residual strength for this branch. Zero omits its contribution.", "default": 0.75, "min": 0.0, "max": 2.0, "step": 0.01},
                 ),
                 "start_percent": (
                     "FLOAT",
-                    {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch begins (0 = start).", "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
                 "end_percent": (
                     "FLOAT",
-                    {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
+                    {"tooltip": "Fraction of sampling schedule at which this branch ends (1 = end).", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.001},
                 ),
-                "diagnostics": ("BOOLEAN", {"default": True}),
+                "diagnostics": ("BOOLEAN", {"tooltip": "Enable detailed preparation and cache diagnostics in the server log.", "default": True}),
             }
         }
 
     RETURN_TYPES = ("CONDITIONING", "CONDITIONING")
     RETURN_NAMES = ("positive", "negative")
+    OUTPUT_TOOLTIPS = (
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+        "Conditioning with the node's accepted FLUX.2 conditioning changes applied.",
+    )
     FUNCTION = "apply_controlnet"
-    CATEGORY = "Flux2 Controlnet"
+    CATEGORY = "JLC Flux2 ControlNet"
+    SEARCH_ALIASES = [
+        "ControlNet advanced",
+        "ControlNet CFG",
+        "CN apply advanced",
+    ]
+    DESCRIPTION = (
+        "Attaches one configured ControlNet to positive and negative conditioning with "
+        "shared branch ownership, independent strength and timestep range. Eligible "
+        "hints prepare automatically with runtime fallback."
+    )
 
     def apply_controlnet(
         self,

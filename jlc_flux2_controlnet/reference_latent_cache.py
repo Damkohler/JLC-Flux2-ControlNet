@@ -12,6 +12,15 @@ image/VAE latent can therefore be reused safely under any native method.
 Cached tensors are detached, contiguous CPU tensors. GPU tensors, sampler
 state, residuals, token blocks, conditioning metadata, and model patches are
 never retained here.
+
+The upstream Reference Image Orchestrator owns automatic reference preparation.
+Persistent retention is independent of the hint and inpaint domains.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations

@@ -1,0 +1,2407 @@
+{
+  "id": "8aeac5d8-48cb-42d6-bee2-ade87aabc08d",
+  "revision": 0,
+  "last_node_id": 63,
+  "last_link_id": 228,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CLIPLoader",
+      "pos": [
+        -1391.322027045032,
+        -43.396462791067755
+      ],
+      "size": [
+        304,
+        108
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CLIPLoader",
+        "cnr_id": "comfy-core",
+        "ver": "0.19.3",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "widgets_values": [
+        "mistral_3_small_flux2_fp8.safetensors",
+        "flux2",
+        "default"
+      ],
+      "widgets_values_named": {
+        "clip_name": "mistral_3_small_flux2_fp8.safetensors",
+        "type": "flux2",
+        "device": "default"
+      }
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [
+        -1390.3885697760015,
+        260.7301129242671
+      ],
+      "size": [
+        239.1322140764869,
+        398.0000000000001
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "Ref_Image_1.jpg",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Ref_Image_1.jpg",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 3,
+      "type": "CLIPTextEncode",
+      "pos": [
+        -1057.1584690933685,
+        -76.89563719036002
+      ],
+      "size": [
+        393.9329640499884,
+        307.2568112789016
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.71"
+      },
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "slot_index": 0,
+          "links": [
+            2,
+            3
+          ]
+        }
+      ],
+      "title": "CLIP Text Encode (Positive Prompt)",
+      "widgets_values": [
+        "Transform the woman in the reference photograph into a rebellious young adult 1990s Gen-X Riot Grrrl musician, preserving her recognizable facial features and green eyes.\n\nHer wavy blonde hair is worn long, with a magenta gradient that intensifies towards the bottom. She wears smudged black eyeliner, deep burgundy lipstick, a faded black band T-short-sleeve shirt with distressed lettering, a black denim skirt, torn black tights. Small silver hoop earrings and a few worn punk-rock badges complete her authentic DIY aesthetic.\n\nShe stands beside a graffiti-covered wall outside an underground music venue, in pinup pose with arms up hands behind head, looking directly at the camera with a defiant, mischievous half-smile.\n\nThe concert poster beside her features a gritty black-and-white photocopied portrait of her performing onstage, wearing her hair in to loose long pigtails, with distressed ransom-note typography:\n\n\"DITCHLILY & THE GUTTERFLOWERS\"\n\"GRRRL REVOLUTION — 1994\"\n\"NO APOLOGIES\"\n\nAuthentic mid-1990s alternative music photography, analog 35mm film grain, direct on-camera flash, deep shadows, muted colors, weathered textures, raw documentary realism, natural skin texture, uncompromising attitude."
+      ],
+      "widgets_values_named": {
+        "text": "Transform the woman in the reference photograph into a rebellious young adult 1990s Gen-X Riot Grrrl musician, preserving her recognizable facial features and green eyes.\n\nHer wavy blonde hair is worn long, with a magenta gradient that intensifies towards the bottom. She wears smudged black eyeliner, deep burgundy lipstick, a faded black band T-short-sleeve shirt with distressed lettering, a black denim skirt, torn black tights. Small silver hoop earrings and a few worn punk-rock badges complete her authentic DIY aesthetic.\n\nShe stands beside a graffiti-covered wall outside an underground music venue, in pinup pose with arms up hands behind head, looking directly at the camera with a defiant, mischievous half-smile.\n\nThe concert poster beside her features a gritty black-and-white photocopied portrait of her performing onstage, wearing her hair in to loose long pigtails, with distressed ransom-note typography:\n\n\"DITCHLILY & THE GUTTERFLOWERS\"\n\"GRRRL REVOLUTION — 1994\"\n\"NO APOLOGIES\"\n\nAuthentic mid-1990s alternative music photography, analog 35mm film grain, direct on-camera flash, deep shadows, muted colors, weathered textures, raw documentary realism, natural skin texture, uncompromising attitude."
+      },
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [
+        -1131.935257252678,
+        323.72114723307243
+      ],
+      "size": [
+        239.1322140764869,
+        398.0000000000001
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "Ref_Image_2.jpg",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Ref_Image_2.jpg",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 5,
+      "type": "LoadImage",
+      "pos": [
+        -873.4819447293544,
+        382.1722947120019
+      ],
+      "size": [
+        239.1322140764869,
+        398.0000000000001
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "Ref_Image_3.jpg",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Ref_Image_3.jpg",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 6,
+      "type": "FluxGuidance",
+      "pos": [
+        -557.0467931004501,
+        24.47701136408368
+      ],
+      "size": [
+        212,
+        60
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 19,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "FluxGuidance",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.71"
+      },
+      "inputs": [
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "slot_index": 0,
+          "links": [
+            175
+          ]
+        }
+      ],
+      "widgets_values": [
+        5
+      ],
+      "widgets_values_named": {
+        "guidance": 5
+      },
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 7,
+      "type": "VAELoader",
+      "pos": [
+        -633.0619470917167,
+        215.73060620735475
+      ],
+      "size": [
+        212,
+        60
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VAELoader",
+        "cnr_id": "comfy-core",
+        "ver": "0.19.3",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "slot_index": 0,
+          "links": [
+            177
+          ]
+        }
+      ],
+      "widgets_values": [
+        "flux2-vae.safetensors"
+      ],
+      "widgets_values_named": {
+        "vae_name": "flux2-vae.safetensors"
+      }
+    },
+    {
+      "id": 8,
+      "type": "FluxDisableGuidance",
+      "pos": [
+        -585.2429999603042,
+        137.10380878571925
+      ],
+      "size": [
+        204.134765625,
+        26
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "FluxDisableGuidance"
+      },
+      "inputs": [
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            176
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "LoadImage",
+      "pos": [
+        -615.0286322060308,
+        423.595668277712
+      ],
+      "size": [
+        239.1322140764869,
+        397.3869090663901
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            7
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "Ref_Image_4.jpg",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Ref_Image_4.jpg",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 10,
+      "type": "JLC_ResizeImages",
+      "pos": [
+        -343.92908834302875,
+        282.36553898394664
+      ],
+      "size": [
+        295.5240234375,
+        258
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "JLC_ResizeImages"
+      },
+      "inputs": [
+        {
+          "name": "image_1",
+          "type": "IMAGE",
+          "link": 4
+        },
+        {
+          "name": "image_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 5
+        },
+        {
+          "name": "image_3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 6
+        },
+        {
+          "name": "image_4",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image_1",
+          "type": "IMAGE",
+          "links": [
+            178
+          ]
+        },
+        {
+          "name": "image_2",
+          "type": "IMAGE",
+          "links": [
+            179
+          ]
+        },
+        {
+          "name": "image_3",
+          "type": "IMAGE",
+          "links": [
+            180
+          ]
+        },
+        {
+          "name": "image_4",
+          "type": "IMAGE",
+          "links": [
+            181
+          ]
+        },
+        {
+          "name": "image_5",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "batch",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        4,
+        "scale longer dimension",
+        1,
+        816,
+        1024,
+        1024,
+        1024,
+        1,
+        "area",
+        16,
+        null
+      ],
+      "widgets_values_named": {
+        "slot_count": 4,
+        "resize_by": "scale longer dimension",
+        "multiplier": 1,
+        "longer_size": 816,
+        "shorter_size": 1024,
+        "width": 1024,
+        "height": 1024,
+        "megapixels": 1,
+        "scale_method": "area",
+        "divisible_by": 16,
+        "Update Visible Slots": null
+      },
+      "color": "#332922",
+      "bgcolor": "#593930"
+    },
+    {
+      "id": 11,
+      "type": "UNETLoader",
+      "pos": [
+        92.0249399764538,
+        -243.43426670710323
+      ],
+      "size": [
+        345.95192321857746,
+        82
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "UNETLoader",
+        "cnr_id": "comfy-core",
+        "ver": "0.19.3",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "slot_index": 0,
+          "links": [
+            211
+          ]
+        }
+      ],
+      "widgets_values": [
+        "flux2_dev_fp8mixed.safetensors",
+        "default"
+      ],
+      "widgets_values_named": {
+        "unet_name": "flux2_dev_fp8mixed.safetensors",
+        "weight_dtype": "default"
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 12,
+      "type": "JLCFlux2ControlNetLoader",
+      "pos": [
+        -186.7619654472456,
+        -64.79726842303813
+      ],
+      "size": [
+        624.7388286422769,
+        58
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "JLCFlux2ControlNetLoader",
+        "cnr_id": "jlc-flux2-controlnet",
+        "ver": "ae79c1babc72b96a6aa2429bbc77f095e35f9e7b",
+        "aux_id": "Damkohler/JLC-Flux2-ControlNet"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "controlnet",
+          "type": "JLC_FLUX2_CONTROLNET",
+          "links": [
+            24
+          ]
+        }
+      ],
+      "widgets_values": [
+        "FLUX.2-dev-Fun-Controlnet-Union-2602-JLC-fp8mixed-e4m3fn.safetensors"
+      ],
+      "widgets_values_named": {
+        "controlnet_name": "FLUX.2-dev-Fun-Controlnet-Union-2602-JLC-fp8mixed-e4m3fn.safetensors"
+      },
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 18,
+      "type": "PreviewImage",
+      "pos": [
+        1016.0933078510213,
+        681.0077236705865
+      ],
+      "size": [
+        567.931044436816,
+        397.3869090663902
+      ],
+      "flags": {},
+      "order": 26,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 163
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 20,
+      "type": "PreviewImage",
+      "pos": [
+        1016.0933078510213,
+        1154.1432679034024
+      ],
+      "size": [
+        567.931044436816,
+        397.3869090663902
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 164
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 21,
+      "type": "JLCFlux2ControlNetOrchestrator",
+      "pos": [
+        591.3323925126051,
+        608.8623615955825
+      ],
+      "size": [
+        316.32161317950056,
+        424
+      ],
+      "flags": {},
+      "order": 24,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "JLCFlux2ControlNetOrchestrator",
+        "jlc_cache_controls_layout": 1
+      },
+      "inputs": [
+        {
+          "name": "controlnet",
+          "type": "JLC_FLUX2_CONTROLNET",
+          "link": 24
+        },
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 182
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 183
+        },
+        {
+          "name": "control_image_1",
+          "type": "IMAGE",
+          "link": 80
+        },
+        {
+          "name": "control_image_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 81
+        },
+        {
+          "name": "sampling_latent",
+          "shape": 7,
+          "type": "LATENT",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "links": [
+            30
+          ]
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "links": [
+            190,
+            200
+          ]
+        },
+        {
+          "name": "control_image_1",
+          "type": "IMAGE",
+          "links": [
+            163,
+            206
+          ]
+        },
+        {
+          "name": "control_image_2",
+          "type": "IMAGE",
+          "links": [
+            164,
+            207
+          ]
+        }
+      ],
+      "widgets_values": [
+        2,
+        0.1,
+        0,
+        0.75,
+        0.6,
+        0,
+        0.4,
+        0.5,
+        0,
+        1,
+        0.5,
+        0,
+        1,
+        false,
+        true,
+        32,
+        256,
+        false,
+        true
+      ],
+      "widgets_values_named": {
+        "slot_count": 2,
+        "strength_1": 0.1,
+        "start_percent_1": 0,
+        "end_percent_1": 0.75,
+        "strength_2": 0.6,
+        "start_percent_2": 0,
+        "end_percent_2": 0.4,
+        "strength_3": 0.5,
+        "start_percent_3": 0,
+        "end_percent_3": 1,
+        "strength_4": 0.5,
+        "start_percent_4": 0,
+        "end_percent_4": 1,
+        "override_cache_settings": false,
+        "cache_enabled": true,
+        "cache_max_entries": 32,
+        "cache_max_cpu_mb": 256,
+        "clear_cache_before_run": false,
+        "diagnostics": true
+      },
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 22,
+      "type": "KSamplerSelect",
+      "pos": [
+        983.0887369196307,
+        -154.70826327523355
+      ],
+      "size": [
+        210,
+        58
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "KSamplerSelect",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.71"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "SAMPLER",
+          "type": "SAMPLER",
+          "links": [
+            36
+          ]
+        }
+      ],
+      "widgets_values": [
+        "euler"
+      ],
+      "widgets_values_named": {
+        "sampler_name": "euler"
+      }
+    },
+    {
+      "id": 23,
+      "type": "BasicGuider",
+      "pos": [
+        983.0887369196303,
+        -261.98225984336375
+      ],
+      "size": [
+        160,
+        48
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "BasicGuider",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.71"
+      },
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 212
+        },
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 30
+        }
+      ],
+      "outputs": [
+        {
+          "name": "GUIDER",
+          "type": "GUIDER",
+          "slot_index": 0,
+          "links": [
+            35
+          ]
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "RandomNoise",
+      "pos": [
+        983.0887369196303,
+        -403.25625641149395
+      ],
+      "size": [
+        210,
+        82
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "RandomNoise",
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "NOISE",
+          "type": "NOISE",
+          "links": [
+            34
+          ]
+        }
+      ],
+      "widgets_values": [
+        666,
+        "fixed"
+      ],
+      "widgets_values_named": {
+        "noise_seed": 666,
+        "control_after_generate": "fixed"
+      }
+    },
+    {
+      "id": 26,
+      "type": "EmptyFlux2LatentImage",
+      "pos": [
+        983.0887369196307,
+        127.8397298610268
+      ],
+      "size": [
+        210,
+        106
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "EmptyFlux2LatentImage",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.71"
+      },
+      "inputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 84
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 86
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            38,
+            201
+          ]
+        }
+      ],
+      "widgets_values": [
+        1024,
+        1536,
+        1
+      ],
+      "widgets_values_named": {
+        "width": 1024,
+        "height": 1536,
+        "batch_size": 1
+      }
+    },
+    {
+      "id": 27,
+      "type": "SamplerCustomAdvanced",
+      "pos": [
+        1370.1206452715574,
+        -190.7082632752335
+      ],
+      "size": [
+        216,
+        108
+      ],
+      "flags": {},
+      "order": 29,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SamplerCustomAdvanced",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.71"
+      },
+      "inputs": [
+        {
+          "name": "noise",
+          "type": "NOISE",
+          "link": 34
+        },
+        {
+          "name": "guider",
+          "type": "GUIDER",
+          "link": 35
+        },
+        {
+          "name": "sampler",
+          "type": "SAMPLER",
+          "link": 36
+        },
+        {
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 37
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 38
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "LATENT",
+          "slot_index": 0,
+          "links": [
+            42
+          ]
+        },
+        {
+          "name": "denoised_output",
+          "type": "LATENT",
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "Flux2Scheduler",
+      "pos": [
+        983.0887369196307,
+        -37.43426670710335
+      ],
+      "size": [
+        210,
+        106
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "Flux2Scheduler",
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0"
+      },
+      "inputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 85
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 87
+        }
+      ],
+      "outputs": [
+        {
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            37
+          ]
+        }
+      ],
+      "widgets_values": [
+        8,
+        16,
+        16
+      ],
+      "widgets_values_named": {
+        "steps": 8,
+        "width": 16,
+        "height": 16
+      }
+    },
+    {
+      "id": 30,
+      "type": "VAEDecode",
+      "pos": [
+        1613.4779830198768,
+        -76.89563719036002
+      ],
+      "size": [
+        144,
+        48
+      ],
+      "flags": {},
+      "order": 30,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VAEDecode",
+        "cnr_id": "comfy-core",
+        "ver": "0.3.71"
+      },
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 42
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 190
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            225
+          ]
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "type": "JLC_LoadAndResizeImage",
+      "pos": [
+        -1131.935257252678,
+        900.4204218729783
+      ],
+      "size": [
+        909.563992095511,
+        854.5409052740498
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "JLC_LoadAndResizeImage"
+      },
+      "inputs": [
+        {
+          "name": "vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            103
+          ]
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "links": [
+            66,
+            84,
+            85
+          ]
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": [
+            67,
+            86,
+            87
+          ]
+        },
+        {
+          "name": "latent",
+          "type": "LATENT",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "Base_Image_2.jpg",
+        "scale longer dimension",
+        1,
+        2048,
+        1024,
+        1024,
+        1024,
+        1,
+        "area",
+        16,
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Base_Image_2.jpg",
+        "resize_by": "scale longer dimension",
+        "multiplier": 1,
+        "longer_size": 2048,
+        "shorter_size": 1024,
+        "width": 1024,
+        "height": 1024,
+        "megapixels": 1,
+        "scale_method": "area",
+        "divisible_by": 16,
+        "upload": "image"
+      },
+      "color": "#332922",
+      "bgcolor": "#593930"
+    },
+    {
+      "id": 40,
+      "type": "JLC_DynamicAuxPreprocessorWrapper",
+      "pos": [
+        196.30294061075517,
+        962.1772590797844
+      ],
+      "size": [
+        356.4334556843081,
+        130
+      ],
+      "flags": {},
+      "order": 21,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "JLC_DynamicAuxPreprocessorWrapper"
+      },
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 105
+        },
+        {
+          "name": "resolution",
+          "type": "INT",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": 65
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image_01",
+          "type": "IMAGE",
+          "links": [
+            81
+          ]
+        }
+      ],
+      "widgets_values": [
+        1,
+        512,
+        "DSINE-NormalMapPreprocessor",
+        "DISABLED",
+        "DISABLED",
+        "DISABLED",
+        "DISABLED",
+        "DISABLED",
+        "DISABLED",
+        "DISABLED",
+        "DISABLED",
+        "DISABLED",
+        null
+      ],
+      "widgets_values_named": {
+        "slot_count": 1,
+        "resolution": 512,
+        "preprocessor_01": "DSINE-NormalMapPreprocessor",
+        "preprocessor_02": "DISABLED",
+        "preprocessor_03": "DISABLED",
+        "preprocessor_04": "DISABLED",
+        "preprocessor_05": "DISABLED",
+        "preprocessor_06": "DISABLED",
+        "preprocessor_07": "DISABLED",
+        "preprocessor_08": "DISABLED",
+        "preprocessor_09": "DISABLED",
+        "preprocessor_10": "DISABLED",
+        "Update Visible Slots": null
+      },
+      "color": "#332922",
+      "bgcolor": "#593930"
+    },
+    {
+      "id": 41,
+      "type": "ImpactMinMax",
+      "pos": [
+        -79.29429162114647,
+        1080.574260944965
+      ],
+      "size": [
+        210,
+        78
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 16,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "ImpactMinMax"
+      },
+      "inputs": [
+        {
+          "name": "a",
+          "type": "*",
+          "link": 66
+        },
+        {
+          "name": "b",
+          "type": "*",
+          "link": 67
+        }
+      ],
+      "outputs": [
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            65,
+            69
+          ]
+        }
+      ],
+      "widgets_values": [
+        false
+      ],
+      "widgets_values_named": {
+        "mode": false
+      }
+    },
+    {
+      "id": 42,
+      "type": "DWPreprocessor",
+      "pos": [
+        196.30294061075517,
+        681.0077236705865
+      ],
+      "size": [
+        286.5901497429343,
+        222
+      ],
+      "flags": {},
+      "order": 22,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "DWPreprocessor"
+      },
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 104
+        },
+        {
+          "name": "resolution",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": 69
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            80
+          ]
+        },
+        {
+          "name": "POSE_KEYPOINT",
+          "type": "POSE_KEYPOINT",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "disable",
+        "enable",
+        "enable",
+        512,
+        "yolox_l.onnx",
+        "dw-ll_ucoco_384_bs5.torchscript.pt",
+        "disable"
+      ],
+      "widgets_values_named": {
+        "detect_hand": "disable",
+        "detect_body": "enable",
+        "detect_face": "enable",
+        "resolution": 512,
+        "bbox_detector": "yolox_l.onnx",
+        "pose_estimator": "dw-ll_ucoco_384_bs5.torchscript.pt",
+        "scale_stick_for_xinsr_cn": "disable"
+      }
+    },
+    {
+      "id": 46,
+      "type": "PreviewImage",
+      "pos": [
+        1692.463654446753,
+        284.26867554850196
+      ],
+      "size": [
+        1112.697433261948,
+        1305.1957680953146
+      ],
+      "flags": {},
+      "order": 32,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 228
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 48,
+      "type": "ImageSharpen",
+      "pos": [
+        -139.29429162114647,
+        900.4204218729783
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "ImageSharpen"
+      },
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE,MASK",
+          "link": 103
+        }
+      ],
+      "outputs": [
+        {
+          "name": "sharpened",
+          "type": "IMAGE",
+          "links": [
+            104,
+            105
+          ]
+        }
+      ],
+      "widgets_values": [
+        1,
+        1,
+        1
+      ],
+      "widgets_values_named": {
+        "sharpen_radius": 1,
+        "sigma": 1,
+        "alpha": 1
+      }
+    },
+    {
+      "id": 55,
+      "type": "JLCFlux2ReferenceImageOrchestrator",
+      "pos": [
+        14.91862794626573,
+        89.83972986102697
+      ],
+      "size": [
+        383.058203125,
+        464
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "JLCFlux2ReferenceImageOrchestrator",
+        "jlc_cache_controls_layout": 1
+      },
+      "inputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 175
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 176
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 177
+        },
+        {
+          "name": "reference_image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 178
+        },
+        {
+          "name": "reference_image_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 179
+        },
+        {
+          "name": "reference_image_3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 180
+        },
+        {
+          "name": "reference_image_4",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 181
+        }
+      ],
+      "outputs": [
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            182
+          ]
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "links": null
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "links": [
+            183
+          ]
+        },
+        {
+          "name": "reference_image_1",
+          "type": "IMAGE",
+          "links": [
+            202
+          ]
+        },
+        {
+          "name": "reference_image_2",
+          "type": "IMAGE",
+          "links": [
+            203
+          ]
+        },
+        {
+          "name": "reference_image_3",
+          "type": "IMAGE",
+          "links": [
+            204
+          ]
+        },
+        {
+          "name": "reference_image_4",
+          "type": "IMAGE",
+          "links": [
+            205
+          ]
+        },
+        {
+          "name": "diagnostics_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "positive_only",
+        "do_not_set",
+        4,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        32,
+        256,
+        false,
+        true
+      ],
+      "widgets_values_named": {
+        "apply_to": "positive_only",
+        "reference_latents_method": "do_not_set",
+        "slot_count": 4,
+        "enabled_1": true,
+        "enabled_2": true,
+        "enabled_3": true,
+        "enabled_4": true,
+        "enabled_5": false,
+        "enabled_6": true,
+        "enabled_7": true,
+        "enabled_8": true,
+        "enabled_9": true,
+        "enabled_10": true,
+        "override_cache_settings": false,
+        "cache_enabled": true,
+        "cache_max_entries": 32,
+        "cache_max_cpu_mb": 256,
+        "clear_cache_before_run": false,
+        "diagnostics": true
+      },
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 57,
+      "type": "JLCFlux2ConditioningCachePrep",
+      "pos": [
+        1237.6386140215573,
+        284.26867554850196
+      ],
+      "size": [
+        348.48203125,
+        318
+      ],
+      "flags": {},
+      "order": 28,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "JLCFlux2ConditioningCachePrep"
+      },
+      "inputs": [
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 200
+        },
+        {
+          "name": "empty_flux2_latent",
+          "shape": 7,
+          "type": "LATENT",
+          "link": 201
+        },
+        {
+          "name": "reference_image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 202
+        },
+        {
+          "name": "reference_image_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 203
+        },
+        {
+          "name": "reference_image_3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 204
+        },
+        {
+          "name": "reference_image_4",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 205
+        },
+        {
+          "name": "control_image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 206
+        },
+        {
+          "name": "control_image_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 207
+        }
+      ],
+      "outputs": [
+        {
+          "name": "cache_ready_image",
+          "type": "IMAGE",
+          "links": [
+            226
+          ]
+        },
+        {
+          "name": "cache_set",
+          "type": "BOOLEAN",
+          "links": [
+            227
+          ]
+        },
+        {
+          "name": "cache_report",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        4,
+        2,
+        false,
+        false,
+        true,
+        "{\"revision\":\"jlc-flux2-conditioning-cache-input-wires-v1\",\"layout\":{\"reference_count\":4,\"control_count\":2,\"use_inpaint\":false},\"wired\":{\"empty_flux2_latent\":true,\"reference_image_1\":true,\"reference_image_2\":true,\"reference_image_3\":true,\"reference_image_4\":true,\"control_image_1\":true,\"control_image_2\":true}}",
+        null
+      ],
+      "widgets_values_named": {
+        "reference_count": 4,
+        "control_count": 2,
+        "use_inpaint": false,
+        "clear_before_prepare": false,
+        "diagnostics": true,
+        "input_connection_contract": "{\"revision\":\"jlc-flux2-conditioning-cache-input-wires-v1\",\"layout\":{\"reference_count\":4,\"control_count\":2,\"use_inpaint\":false},\"wired\":{\"empty_flux2_latent\":true,\"reference_image_1\":true,\"reference_image_2\":true,\"reference_image_3\":true,\"reference_image_4\":true,\"control_image_1\":true,\"control_image_2\":true}}",
+        "Apply Input Layout": null
+      },
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 58,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        532.100189856751,
+        -243.43426670710323
+      ],
+      "size": [
+        356.8652204011596,
+        82
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly"
+      },
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 211
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            212
+          ]
+        }
+      ],
+      "widgets_values": [
+        "Flux_2-Turbo-LoRA_comfyui.safetensors",
+        1
+      ],
+      "widgets_values_named": {
+        "lora_name": "Flux_2-Turbo-LoRA_comfyui.safetensors",
+        "strength_model": 1
+      }
+    },
+    {
+      "id": 61,
+      "type": "MarkdownNote",
+      "pos": [
+        -1795.5524904909657,
+        720.3393309753676
+      ],
+      "size": [
+        644.2961347914511,
+        1176.9912902488493
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "widgets_values": [
+        "# JLC FLUX.2 ControlNet v1.2.0\n## Example 05 — Explicit Conditioning Cache Preparation\n\n### Overview\n\nThis advanced workflow demonstrates explicit conditioning preparation using JLC Flux2 Conditioning Cache Prep and JLC Conditional Save Image.\n\nIt combines four reference images, two configured ControlNet slots, and a conditional output path.\n\nExplicit cache preparation remains available for users who require additional control over conditioning and memory-management workflows.\n\n### Quick start\n\n1. Copy the following images into your ComfyUI input directory:\n   - `Base_Image_2.jpg`\n   - `Ref_Image_1.jpg`\n   - `Ref_Image_2.jpg`\n   - `Ref_Image_3.jpg`\n   - `Ref_Image_4.jpg`\n2. Select the required models.\n3. Verify the Conditioning Cache Prep configuration.\n4. Verify the Conditional Save Image destination.\n5. Queue the workflow.\n\n### Conditioning configuration\n\n| Slot | Modality | Strength | Start | End |\n|---|---|---:|---:|---:|\n| 1 | DWPose | 0.10 | 0.00 | 0.75 |\n| 2 | DSINE-NormalMapPreprocessor | 0.60 | 0.00 | 0.40 |\n\nFour reference images are enabled and resized to a longest dimension of 816 pixels.\n\n\n### Explicit cache preparation\n\nThe Conditioning Cache Prep node is configured for:\n\n- Four reference images\n- Two ControlNet hint images\n- No inpainting context\n- Cache clearing disabled\n\nIts inputs receive the images passed through by the two Orchestrators, the same VAE used for inference, and the sampling latent that defines the generation geometry.\n\nUsing matching images, VAE, and sampling geometry is essential for cache reuse.\n\n### Conditional execution and saving\n\nConditional Save Image receives:\n\n- `image_on_true`: decoded inference image\n- `image_on_false`: cache-preparation image\n- `switch`: Conditioning Cache Prep `cache_set` output\n- `save_when`: TRUE\n\nSuccessful cache preparation enables the inference branch and saves the generated PNG. The selected image is also forwarded to the Preview Image node.\n\nInspect the server diagnostics for cache preparation and reuse information.\n\n### Automatic versus explicit preparation\n\nVersion 1.2.0 automatically prepares conditioning for ordinary workflows.\n\nThe explicit preparation strategy shown here is optional. See Example 03 for a simpler reference-image and multi-ControlNet workflow without an explicit cache-preparation branch.\n\n### Models used\n\n- Diffusion: `flux2_dev_fp8mixed.safetensors`\n- Text encoder: `mistral_3_small_flux2_fp8.safetensors`\n- VAE: `flux2-vae.safetensors`\n- ControlNet: `FLUX.2-dev-Fun-Controlnet-Union-2602-JLC-fp8mixed-e4m3fn.safetensors`\n- Acceleration LoRA: `Flux_2-Turbo-LoRA_comfyui.safetensors`\n\nNo character-specific LoRA is required.\n\nExample settings: 8 Euler steps, guidance 5, seed 666.\n\n### Dependencies and resources\n\n- [JLC FLUX.2 ControlNet](https://github.com/Damkohler/JLC-Flux2-ControlNet) — purple nodes\n- [JLC ComfyUI Nodes](https://github.com/Damkohler/jlc-comfyui-nodes) — brown nodes\n- [JLC mixed FP8/BF16 ControlNet Union checkpoint](https://huggingface.co/Damkohler/FLUX.2-dev-Fun-Controlnet-Union-2602-JLC-FP8)\n- ComfyUI ControlNet Auxiliary Preprocessors\n- ComfyUI Impact Pack\n\nModel weights and external node packages must be installed separately. Results may vary with model versions and execution environments.0.4\n"
+      ],
+      "widgets_values_named": {
+        "text": "# JLC FLUX.2 ControlNet v1.2.0\n## Example 05 — Explicit Conditioning Cache Preparation\n\n### Overview\n\nThis advanced workflow demonstrates explicit conditioning preparation using JLC Flux2 Conditioning Cache Prep and JLC Conditional Save Image.\n\nIt combines four reference images, two configured ControlNet slots, and a conditional output path.\n\nExplicit cache preparation remains available for users who require additional control over conditioning and memory-management workflows.\n\n### Quick start\n\n1. Copy the following images into your ComfyUI input directory:\n   - `Base_Image_2.jpg`\n   - `Ref_Image_1.jpg`\n   - `Ref_Image_2.jpg`\n   - `Ref_Image_3.jpg`\n   - `Ref_Image_4.jpg`\n2. Select the required models.\n3. Verify the Conditioning Cache Prep configuration.\n4. Verify the Conditional Save Image destination.\n5. Queue the workflow.\n\n### Conditioning configuration\n\n| Slot | Modality | Strength | Start | End |\n|---|---|---:|---:|---:|\n| 1 | DWPose | 0.10 | 0.00 | 0.75 |\n| 2 | DSINE-NormalMapPreprocessor | 0.60 | 0.00 | 0.40 |\n\nFour reference images are enabled and resized to a longest dimension of 816 pixels.\n\n\n### Explicit cache preparation\n\nThe Conditioning Cache Prep node is configured for:\n\n- Four reference images\n- Two ControlNet hint images\n- No inpainting context\n- Cache clearing disabled\n\nIts inputs receive the images passed through by the two Orchestrators, the same VAE used for inference, and the sampling latent that defines the generation geometry.\n\nUsing matching images, VAE, and sampling geometry is essential for cache reuse.\n\n### Conditional execution and saving\n\nConditional Save Image receives:\n\n- `image_on_true`: decoded inference image\n- `image_on_false`: cache-preparation image\n- `switch`: Conditioning Cache Prep `cache_set` output\n- `save_when`: TRUE\n\nSuccessful cache preparation enables the inference branch and saves the generated PNG. The selected image is also forwarded to the Preview Image node.\n\nInspect the server diagnostics for cache preparation and reuse information.\n\n### Automatic versus explicit preparation\n\nVersion 1.2.0 automatically prepares conditioning for ordinary workflows.\n\nThe explicit preparation strategy shown here is optional. See Example 03 for a simpler reference-image and multi-ControlNet workflow without an explicit cache-preparation branch.\n\n### Models used\n\n- Diffusion: `flux2_dev_fp8mixed.safetensors`\n- Text encoder: `mistral_3_small_flux2_fp8.safetensors`\n- VAE: `flux2-vae.safetensors`\n- ControlNet: `FLUX.2-dev-Fun-Controlnet-Union-2602-JLC-fp8mixed-e4m3fn.safetensors`\n- Acceleration LoRA: `Flux_2-Turbo-LoRA_comfyui.safetensors`\n\nNo character-specific LoRA is required.\n\nExample settings: 8 Euler steps, guidance 5, seed 666.\n\n### Dependencies and resources\n\n- [JLC FLUX.2 ControlNet](https://github.com/Damkohler/JLC-Flux2-ControlNet) — purple nodes\n- [JLC ComfyUI Nodes](https://github.com/Damkohler/jlc-comfyui-nodes) — brown nodes\n- [JLC mixed FP8/BF16 ControlNet Union checkpoint](https://huggingface.co/Damkohler/FLUX.2-dev-Fun-Controlnet-Union-2602-JLC-FP8)\n- ComfyUI ControlNet Auxiliary Preprocessors\n- ComfyUI Impact Pack\n\nModel weights and external node packages must be installed separately. Results may vary with model versions and execution environments.0.4\n"
+      },
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 63,
+      "type": "JLCConditionalSaveImage",
+      "pos": [
+        1692.463654446753,
+        48.963450317480465
+      ],
+      "size": [
+        378.05000283036077,
+        181.3977237710611
+      ],
+      "flags": {},
+      "order": 31,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "JLCConditionalSaveImage"
+      },
+      "inputs": [
+        {
+          "name": "image_on_true",
+          "type": "IMAGE",
+          "link": 225
+        },
+        {
+          "name": "image_on_false",
+          "type": "IMAGE",
+          "link": 226
+        },
+        {
+          "name": "switch",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "switch"
+          },
+          "link": 227
+        }
+      ],
+      "outputs": [
+        {
+          "name": "selected_image",
+          "type": "IMAGE",
+          "links": [
+            228
+          ]
+        },
+        {
+          "name": "image_save_path",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        false,
+        "TRUE",
+        "jlc_Flux2_ControlNet_Workflow",
+        "output",
+        4
+      ],
+      "widgets_values_named": {
+        "switch": false,
+        "save_when": "TRUE",
+        "filename_prefix": "jlc_Flux2_ControlNet_Workflow",
+        "output_folder": "output",
+        "compress_level": 4
+      },
+      "color": "#323",
+      "bgcolor": "#535"
+    }
+  ],
+  "links": [
+    [
+      2,
+      3,
+      0,
+      6,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      3,
+      3,
+      0,
+      8,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      34,
+      24,
+      0,
+      27,
+      0,
+      "NOISE"
+    ],
+    [
+      35,
+      23,
+      0,
+      27,
+      1,
+      "GUIDER"
+    ],
+    [
+      36,
+      22,
+      0,
+      27,
+      2,
+      "SAMPLER"
+    ],
+    [
+      37,
+      28,
+      0,
+      27,
+      3,
+      "SIGMAS"
+    ],
+    [
+      38,
+      26,
+      0,
+      27,
+      4,
+      "LATENT"
+    ],
+    [
+      42,
+      27,
+      0,
+      30,
+      0,
+      "LATENT"
+    ],
+    [
+      84,
+      39,
+      2,
+      26,
+      0,
+      "INT"
+    ],
+    [
+      86,
+      39,
+      3,
+      26,
+      1,
+      "INT"
+    ],
+    [
+      103,
+      39,
+      0,
+      48,
+      0,
+      "IMAGE"
+    ],
+    [
+      104,
+      48,
+      0,
+      42,
+      0,
+      "IMAGE"
+    ],
+    [
+      105,
+      48,
+      0,
+      40,
+      0,
+      "IMAGE"
+    ],
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "CLIP"
+    ],
+    [
+      85,
+      39,
+      2,
+      28,
+      0,
+      "INT"
+    ],
+    [
+      87,
+      39,
+      3,
+      28,
+      1,
+      "INT"
+    ],
+    [
+      65,
+      41,
+      0,
+      40,
+      1,
+      "INT"
+    ],
+    [
+      66,
+      39,
+      2,
+      41,
+      0,
+      "INT"
+    ],
+    [
+      67,
+      39,
+      3,
+      41,
+      1,
+      "INT"
+    ],
+    [
+      69,
+      41,
+      0,
+      42,
+      1,
+      "INT"
+    ],
+    [
+      24,
+      12,
+      0,
+      21,
+      0,
+      "JLC_FLUX2_CONTROLNET"
+    ],
+    [
+      80,
+      42,
+      0,
+      21,
+      3,
+      "IMAGE"
+    ],
+    [
+      201,
+      26,
+      0,
+      57,
+      1,
+      "LATENT"
+    ],
+    [
+      175,
+      6,
+      0,
+      55,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      176,
+      8,
+      0,
+      55,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      177,
+      7,
+      0,
+      55,
+      2,
+      "VAE"
+    ],
+    [
+      178,
+      10,
+      0,
+      55,
+      3,
+      "IMAGE"
+    ],
+    [
+      179,
+      10,
+      1,
+      55,
+      4,
+      "IMAGE"
+    ],
+    [
+      180,
+      10,
+      2,
+      55,
+      5,
+      "IMAGE"
+    ],
+    [
+      181,
+      10,
+      3,
+      55,
+      6,
+      "IMAGE"
+    ],
+    [
+      211,
+      11,
+      0,
+      58,
+      0,
+      "MODEL"
+    ],
+    [
+      212,
+      58,
+      0,
+      23,
+      0,
+      "MODEL"
+    ],
+    [
+      225,
+      30,
+      0,
+      63,
+      0,
+      "IMAGE"
+    ],
+    [
+      226,
+      57,
+      0,
+      63,
+      1,
+      "IMAGE"
+    ],
+    [
+      227,
+      57,
+      1,
+      63,
+      2,
+      "BOOLEAN"
+    ],
+    [
+      228,
+      63,
+      0,
+      46,
+      0,
+      "IMAGE"
+    ],
+    [
+      4,
+      2,
+      0,
+      10,
+      0,
+      "IMAGE"
+    ],
+    [
+      5,
+      4,
+      0,
+      10,
+      1,
+      "IMAGE"
+    ],
+    [
+      6,
+      5,
+      0,
+      10,
+      2,
+      "IMAGE"
+    ],
+    [
+      7,
+      9,
+      0,
+      10,
+      3,
+      "IMAGE"
+    ],
+    [
+      30,
+      21,
+      0,
+      23,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      190,
+      21,
+      1,
+      30,
+      1,
+      "VAE"
+    ],
+    [
+      200,
+      21,
+      1,
+      57,
+      0,
+      "VAE"
+    ],
+    [
+      163,
+      21,
+      2,
+      18,
+      0,
+      "IMAGE"
+    ],
+    [
+      206,
+      21,
+      2,
+      57,
+      6,
+      "IMAGE"
+    ],
+    [
+      164,
+      21,
+      3,
+      20,
+      0,
+      "IMAGE"
+    ],
+    [
+      207,
+      21,
+      3,
+      57,
+      7,
+      "IMAGE"
+    ],
+    [
+      81,
+      40,
+      0,
+      21,
+      4,
+      "IMAGE"
+    ],
+    [
+      182,
+      55,
+      0,
+      21,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      183,
+      55,
+      2,
+      21,
+      2,
+      "VAE"
+    ],
+    [
+      202,
+      55,
+      3,
+      57,
+      2,
+      "IMAGE"
+    ],
+    [
+      203,
+      55,
+      4,
+      57,
+      3,
+      "IMAGE"
+    ],
+    [
+      204,
+      55,
+      5,
+      57,
+      4,
+      "IMAGE"
+    ],
+    [
+      205,
+      55,
+      6,
+      57,
+      5,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.7600000000000174,
+      "offset": [
+        892.5266741815309,
+        156.65417307868398
+      ]
+    },
+    "reroutes": [
+      {
+        "id": 11,
+        "pos": [
+          843.957406109248,
+          135.10380878571925
+        ],
+        "linkIds": [
+          84,
+          85
+        ]
+      },
+      {
+        "id": 12,
+        "parentId": 15,
+        "pos": [
+          843.957406109248,
+          179.73450203927538
+        ],
+        "linkIds": [
+          86,
+          87
+        ]
+      },
+      {
+        "id": 14,
+        "pos": [
+          1082.727581294649,
+          367.42064786069403
+        ],
+        "linkIds": [
+          190
+        ]
+      },
+      {
+        "id": 15,
+        "pos": [
+          425.01842760435886,
+          580.5864375066321
+        ],
+        "linkIds": [
+          86,
+          87
+        ]
+      }
+    ],
+    "frontendVersion": "1.61.21",
+    "linkExtensions": [
+      {
+        "id": 84,
+        "parentId": 11
+      },
+      {
+        "id": 86,
+        "parentId": 12
+      },
+      {
+        "id": 85,
+        "parentId": 11
+      },
+      {
+        "id": 87,
+        "parentId": 12
+      },
+      {
+        "id": 190,
+        "parentId": 14
+      }
+    ]
+  },
+  "extensions": {
+    "widget_idx_map": {
+      "22": {
+        "sampler_name": 0
+      },
+      "24": {
+        "noise_seed": 0
+      }
+    },
+    "seed_widgets": {
+      "24": 0
+    }
+  },
+  "version": 0.4,
+  "seed_widgets": {
+    "24": 0
+  }
+}

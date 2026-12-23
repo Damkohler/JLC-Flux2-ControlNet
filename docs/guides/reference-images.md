@@ -1,10 +1,5 @@
 # Reference Images
 
-> [!NOTE]
-> **Documentation status: Draft for Release 1.0.0.**  
-> This page follows the current release implementation and supplied workflows, but remains under editorial review. The source code and current ComfyUI node interfaces are authoritative for exact behavior.
-
-
 ## Native reference-latent path
 
 The **JLC Flux2 Reference Image Orchestrator** uses ComfyUI's native FLUX.2 `reference_latents` conditioning mechanism. It does not implement ControlNet-style reference residuals or a proprietary reference-fusion algorithm.
@@ -15,7 +10,7 @@ Each enabled and connected reference image is:
 2. VAE-encoded independently, or retrieved from the shared CPU cache;
 3. appended to conditioning in original slot order.
 
-The node performs no weighting, averaging, pooling, latent multiplication, or attention fusion.
+The node performs no weighting, averaging, pooling, latent multiplication, or attention fusion. Reference conditioning preparation already occurred upstream in prior releases; it remains automatic when the Reference Image Orchestrator executes. The sampler-local preparation introduced in v1.2.0 covers eligible ControlNet hints and inpaint context.
 
 ## Slot behavior
 
@@ -49,7 +44,7 @@ The same ordered reference sequence is attached to every selected conditioning s
 - `uxo/uno`;
 - `index_timestep_zero`.
 
-The JLC node stores this as native conditioning metadata. The method does not alter the VAE encoding of a reference image, so cache identity is deliberately method-agnostic.
+The JLC node stores this as native conditioning metadata. Interpretation and support for a method depend on the native ComfyUI host. The method does not alter the VAE encoding of a reference image, so cache identity is deliberately method-agnostic.
 
 ## Image preparation
 
@@ -69,7 +64,9 @@ Relevant widgets include:
 - `clear_cache_before_run`;
 - `diagnostics`.
 
-The separate **JLC Flux2 Reference Latents Cache** node can prewarm the same shared cache in a mutually exclusive setup branch. Prep and runtime align when they receive the same final reference tensors and VAE.
+The cache is enabled by default and its capacity widgets configure the shared bounded process-local reference backend (defaults 32 entries and 256 MiB). If caching is disabled or admission is refused, the node may encode without persistence. Graph-output reuse can avoid node execution entirely. See [automatic conditioning preparation and caching](latent-caching.md) for the cache lifetimes.
+
+Optional explicit prewarming uses the maintained [JLC Flux2 Conditioning Cache Prep](../nodes/cache-preparation.md); the legacy **JLC Flux2 Reference Latents Cache - Deprecated** remains registered and functional. Prep and ordinary upstream execution align when they receive the same exact final reference tensors and VAE.
 
 ## Relationship to ControlNet
 
@@ -91,7 +88,7 @@ At runtime, JLC expands the raw 260-channel ControlNet context with exact-zero c
 - Add more references one at a time.
 - Use a fixed seed while testing.
 - Separate reference-image count from ControlNet branch count when diagnosing performance.
-- Prewarm reference latents when repeated VAE encode churn is visible.
+- Inspect upstream reference cache diagnostics when repeated VAE encoding is visible; explicit prewarming is optional.
 - Keep dense ControlNet auxiliaries conservative when strong reference identity or style influence is important.
 
 

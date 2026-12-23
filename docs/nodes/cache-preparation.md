@@ -1,14 +1,18 @@
-# Conditioning and Specialist Cache-Preparation Nodes
+<a name="conditioning-and-specialist-cache-preparation-nodes"></a>
 
-JLC Flux2 ControlNet Release 1.0.1 provides one unified cache-preparation node and three original specialist preparation nodes.
+# Explicit Conditioning Cache Preparation
 
-The unified **JLC Flux2 Conditioning Cache Prep** node is additive. It provides one workflow-facing interface for the existing reference-latent, ControlNet hint-latent, and experimental inpaint-context cache backends. It does not merge or replace those engines, and the original specialist nodes remain available for backward compatibility.
+Reference images are prepared upstream by the Reference Image Orchestrator, and eligible hint and inpaint requests are prepared automatically at the sampler boundary before native joint model loading. See [automatic conditioning preparation and caching](../guides/latent-caching.md).
 
-All preparation nodes are branch-driven. They must be requested by a downstream lazy switch, Group Controller, Conditional Save node, or equivalent output path.
+The maintained **JLC Flux2 Conditioning Cache Prep** is an optional explicit interface to the three independent persistent CPU backends. It can be useful for diagnostics, explicit prewarming or otherwise-supported workflows outside automatic eligibility. The three original specialized preparation nodes are deprecated, remain registered and functional, and retain their maintained backends. Existing functioning setup branches can retain their wiring.
+
+All explicit preparation nodes are branch-driven. They must be requested by a downstream lazy switch, Group Controller, Conditional Save node, or equivalent output path.
 
 ## JLC Flux2 Conditioning Cache Prep
 
-**Status:** Experimental utility
+Serialized identifier: `JLCFlux2ConditioningCachePrep`
+
+**Status:** Stable utility
 
 The unified node can prepare any selected combination of:
 
@@ -22,7 +26,7 @@ It delegates preparation to the same independent cache backends used by the spec
 |---|---|
 | Reference images | Reference latent cache |
 | ControlNet hints | ControlNet hint-latent cache |
-| Inpaint | Experimental inpaint-context cache |
+| Inpaint | Inpaint-context cache |
 
 Their key spaces, limits, stored values, and eviction policies remain independent.
 
@@ -30,14 +34,14 @@ Their key spaces, limits, stored values, and eviction policies remain independen
 
 | Control | Range or default | Purpose |
 |---|---:|---|
-| `reference_count` | `0–10` | Number of reference-image sockets exposed by the layout. |
-| `control_count` | `0–4` | Number of ControlNet-hint sockets exposed by the layout. |
+| `reference_count` | `0–10`, default `0` | Number of reference-image sockets exposed by the layout. |
+| `control_count` | `0–4`, default `0` | Number of ControlNet-hint sockets exposed by the layout. |
 | `use_inpaint` | `false` | Exposes one inpaint IMAGE/MASK pair. |
 | `Apply Input Layout` | — | Applies the selectors and exposes only the requested sockets. |
 | `clear_before_prepare` | `false` | Clears only the active cache domains before preparation. |
 | `diagnostics` | `true` | Enables detailed cache reporting. |
 
-The frontend stores a hidden revisioned connection contract when the layout is applied. Users should not edit that value manually.
+The frontend stores a hidden revisioned connection contract in `input_connection_contract` (STRING, default `{}`) when the layout is applied. Users should not edit that value manually.
 
 ### Main inputs
 
@@ -52,7 +56,7 @@ The frontend stores a hidden revisioned connection contract when the layout is a
 
 Connect `empty_flux2_latent` to the same **Empty Flux2 Latent** used by the sampler. Do not connect a sampler-output latent.
 
-ControlNet hint and inpaint geometry are derived from this exact latent. This keeps cache preparation aligned with the active generation canvas and avoids manually entered target-dimension mismatches.
+ControlNet hint and inpaint geometry are derived from this exact latent. This keeps cache preparation aligned with the active generation canvas and avoids manually entered target-dimension mismatches. Use the exact images and VAE expected at runtime; for an upgraded inpaint host, use the final Adapter VAE for both hint and context. Image/mask geometry and source batches must match the [inpaint context contract](../guides/inpaint-context-cache-experimental.md#exact-geometry-contract).
 
 The node intentionally has no VAE passthrough output, preventing the inference workflow from accidentally traversing the cache-preparation branch.
 
@@ -88,7 +92,7 @@ The ready image is selected from the final active source using this precedence:
 2. otherwise the last active ControlNet image;
 3. otherwise the last active reference image.
 
-This makes the output suitable for the TRUE or setup input of **JLC Conditional Save Image**.
+This makes the output suitable for the TRUE or setup input of [JLC Conditional Save Image](conditional-save-image.md) (`JLCConditionalSaveImage`). The unified node requires all requested entries to be hits or successful inserts. If any active request cannot be admitted, it raises RuntimeError with its incomplete report instead of emitting a ready image. Ordinary inference may still proceed with invocation-local or inline preparation independently of persistent admission.
 
 ### No-cache-required behavior
 
@@ -103,21 +107,27 @@ In that state:
 
 The placeholder image keeps IMAGE-routed lazy branch workflows valid even when a switchboard disables all conditioning paths.
 
-### Recommended branch pattern
+<a name="recommended-branch-pattern"></a>
+
+### Optional explicit branch pattern
 
 ```text
-Shared Boolean
-    TRUE  -> JLC Flux2 Conditioning Cache Prep -> image_on_true
-    FALSE -> normal inference image             -> image_on_false
+Shared Boolean (cache_set)
+    FALSE -> JLC Flux2 Conditioning Cache Prep -> image_on_false
+    TRUE  -> normal inference image             -> image_on_true
 
                     JLC Conditional Save Image
 ```
 
-A common configuration uses `save_when="FALSE"` so the setup branch executes without saving its routing image, while the inference branch produces the final PNG.
+A common configuration uses `save_when="TRUE"` (default) so the setup branch executes without saving its routing image, while the inference branch produces the final PNG.
 
-## JLC Flux2 ControlNet Latents Cache
+<a name="jlc-flux2-controlnet-latents-cache"></a>
 
-**Status:** Stable utility
+## JLC Flux2 ControlNet Latents Cache - Deprecated
+
+Serialized identifier: `JLCFlux2HintLatentCachePrep`
+
+**Status:** Deprecated (registered and functional)
 
 ### Inputs
 
@@ -151,9 +161,13 @@ IMAGE
 
 The cache key includes output geometry, VAE identity, preprocessing callable, interpolation and crop contract, image content, and latent format.
 
-## JLC Flux2 Reference Latents Cache
+<a name="jlc-flux2-reference-latents-cache"></a>
 
-**Status:** Stable utility
+## JLC Flux2 Reference Latents Cache - Deprecated
+
+Serialized identifier: `JLCFlux2ReferenceLatentCachePrep`
+
+**Status:** Deprecated (registered and functional)
 
 ### Inputs
 
@@ -176,15 +190,19 @@ The cache key includes output geometry, VAE identity, preprocessing callable, in
 
 The exact upstream-prepared BHWC RGB tensor is VAE-encoded and stored as a detached CPU latent. No internal resizing or reference-method processing occurs.
 
-## JLC Flux2 Inpaint Context Cache - Experimental
+<a name="jlc-flux2-inpaint-context-cache---experimental"></a>
 
-**Status:** Experimental utility
+## JLC Flux2 Inpaint Context Cache - Deprecated
 
-The specialist inpaint cache node prepares the packed hard keep-mask context and VAE-encoded masked-source Flux2 latent used by the experimental In/Out-Paint Adapter.
+Serialized identifier: `JLCFlux2InpaintContextCachePrep`
+
+**Status:** Deprecated (registered and functional)
+
+The specialist inpaint cache node prepares the packed hard keep-mask context and VAE-encoded masked-source Flux2 latent used by the stable Inpaint Adapter variants.
 
 Its source image and mask must match one another and the active sampling canvas exactly. Its `LATENT` input must come from the same **Empty Flux2 Latent** used by the sampler, not from a sampler-output latent.
 
-The specialist node remains available for focused or existing workflows. New combined workflows may prepare the same backend through **JLC Flux2 Conditioning Cache Prep**.
+The specialist node remains available for existing workflows. See its [complete interface](inpaint-context-cache-experimental.md). New workflows normally use automatic preparation or, when desired, **JLC Flux2 Conditioning Cache Prep**.
 
 ## Execution behavior
 
@@ -192,7 +210,7 @@ The preparation nodes force reevaluation when their active setup branch is reque
 
 A downstream lazy switch, Group Controller, Any Switch, Conditional Save node, or equivalent sink must request the branch.
 
-`cache_set` is true when all active inputs are either cache hits or successful inserts. Reports include hit, miss, insert, skip, entry-count, and total-byte information.
+`cache_set` reports success when active inputs are cache hits or successful inserts (the unified node also treats a valid no-op as success). The legacy specialist interfaces report admission results; the unified node raises for incomplete active preparation. Reports include hit, miss, insert, skip, entry-count, and total-byte information.
 
 ## Shared cache cautions
 
@@ -201,7 +219,7 @@ A downstream lazy switch, Group Controller, Any Switch, Conditional Save node, o
 - `clear_before_prepare` clears entries only in the active cache domains selected by the node being executed.
 - A large prepared tensor can be skipped if it exceeds capacity.
 - Do not assume a prep run executed merely because the node is present in the graph; it must be on the requested branch.
-- Prewarming removes repeated static preparation but does not remove sampler, ControlNet side-model, or reference-token attention cost.
+- Matching retained entries can avoid repeated static preparation. Sampler, ControlNet side-model, and reference-token attention costs remain.
 
 ---
 

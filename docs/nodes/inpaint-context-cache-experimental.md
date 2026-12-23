@@ -1,17 +1,16 @@
-# Inpaint Context Cache Node — Experimental
+<a name="inpaint-context-cache-node--experimental"></a>
 
-> [!NOTE]
-> **Documentation status: Draft for Release 1.0.0.**  
-> This page follows the current release implementation and supplied workflows, but remains under editorial review. The source code and current ComfyUI node interfaces are authoritative for exact behavior.
+# Inpaint Context Cache — Deprecated
 
+<a name="jlc-flux2-inpaint-context-cache---experimental"></a>
 
-> [!WARNING]
-> **Experimental feature.** The In/Out-Paint Adapter and Inpaint Context Cache are functional Release 1.0.0 baselines, but are not represented as artifact-free or final mask-transition solutions.
+## JLC Flux2 Inpaint Context Cache - Deprecated
 
+Serialized identifier: `JLCFlux2InpaintContextCachePrep`
 
-## JLC Flux2 Inpaint Context Cache - Experimental
+**Status:** Deprecated (registered and functional). Formerly displayed with an Experimental suffix.
 
-This utility prewarms one hard-mask inpaint context in the shared bounded CPU cache.
+This legacy utility prewarms one hard-mask inpaint context in the shared bounded CPU cache. Ordinary eligible requests are prepared automatically by the stable Inpaint Adapter's sampler lifecycle. Existing workflows can continue to execute this node; optional explicit preparation in new workflows can use [JLC Flux2 Conditioning Cache Prep](cache-preparation.md). The inpaint backend remains maintained.
 
 ## Inputs
 
@@ -19,7 +18,7 @@ This utility prewarms one hard-mask inpaint context in the shared bounded CPU ca
 |---|---|---:|---|
 | `vae` | VAE | — | Must match the adapter VAE. |
 | `image` | IMAGE | — | Source/edit canvas. |
-| `mask` | MASK | — | White edits; black preserves. |
+| `mask` | MASK | — | White/edit; black/retain guidance. |
 | `latent` | LATENT | — | Same Empty Flux2 Latent used by the sampler. |
 | `clear_before_prepare` | BOOLEAN | `false` | Clears the shared inpaint cache. |
 | `diagnostics` | BOOLEAN | `true` | Emits cache and geometry information. |
@@ -37,7 +36,7 @@ This utility prewarms one hard-mask inpaint context in the shared bounded CPU ca
 
 The connected LATENT must contain rank-4 `samples` with 128 FLUX.2 channels.
 
-Image and mask must exactly match the pixel canvas implied by the latent. Automatic resizing is rejected.
+Image and mask must exactly match the pixel canvas implied by the latent and effective VAE compression. Automatic resizing is rejected. Image and mask source batches must be equal or singleton-compatible and positive. Use the same sampler input latent and final Adapter VAE as inference.
 
 ## Prepared tensors
 
@@ -50,7 +49,7 @@ Stored tensors are detached contiguous CPU float32 tensors.
 
 The node is not an output node. It must be requested by a downstream setup branch. `IS_CHANGED` returns NaN so the side effect is refreshed every time that branch executes.
 
-A runtime cache miss remains safe because the experimental adapter can prepare inline.
+A persistent cache miss or refusal need not prevent normal inference. The stable adapter can consume invocation-local preparation, reuse a matching persistent entry or prepare inline. See [Inpaint Context Preparation and Caching](../guides/inpaint-context-cache-experimental.md).
 
 
 ---

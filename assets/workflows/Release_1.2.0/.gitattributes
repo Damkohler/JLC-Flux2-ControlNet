@@ -1,0 +1,2 @@
+# Preserve approved workflow JSON bytes across checkouts.
+*.json -text

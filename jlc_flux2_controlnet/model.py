@@ -6,9 +6,18 @@ FLUX.2-dev-Fun-Controlnet-Union.safetensors exactly:
     control_img_in
     control_transformer_blocks.0 ... .3
 
-This module is loaded and owned by ComfyUI through CoreModelPatcher.  The forward
-path is present for later parity work, but the foundation nodes do not call it or
-inject its outputs yet.
+This module is loaded and owned by ComfyUI through CoreModelPatcher.  The
+forward path supplies residuals to the native injection wrapper.
+
+The forward path executes through the native residual-injection wrapper,
+including segmented reference modulation. Model and mathematical references:
+docs/legal/third-party-notes.md.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations

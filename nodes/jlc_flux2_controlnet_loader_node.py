@@ -91,6 +91,7 @@ JLC Flux2 ControlNet Loader
 
   - Copyright (c) 2026 J. L. Córdova
   - Released under the **MIT License**.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations
@@ -130,6 +131,10 @@ MANIFEST = {
     "backend_validation": "authoritative",
     "status": "stable",
     "license": "MIT",
+    "base_package_version": JLC_FLUX2_CONTROLNET_VERSION,
+    "node_ids": (
+        "JLCFlux2ControlNetLoader",
+    ),
 }
 
 
@@ -295,12 +300,19 @@ class JLCFlux2ControlNetLoader:
 
     RETURN_TYPES = ("JLC_FLUX2_CONTROLNET",)
     RETURN_NAMES = ("controlnet",)
+    OUTPUT_TOOLTIPS = (
+        "Loaded FLUX.2 ControlNet side model for Apply or Orchestrator.",
+    )
     FUNCTION = "load_controlnet"
-    CATEGORY = "Flux2 Controlnet"
+    CATEGORY = "JLC Flux2 ControlNet"
+    SEARCH_ALIASES = [
+        "FLUX.2 ControlNet loader",
+        "Fun Union",
+        "FP8 ControlNet",
+    ]
     DESCRIPTION = (
-        "Loads supported FLUX.2 Fun ControlNet checkpoints through one automatic "
-        "dense-or-mixed-precision backend. The dropdown is pre-filtered from "
-        "models/controlnet using a lightweight safetensors architecture check."
+        "Loads supported FLUX.2 Fun Union dense BF16 or mixed FP8/BF16 checkpoints with "
+        "architecture-filtered discovery and automatic precision selection."
     )
 
     def load_controlnet(self, controlnet_name):

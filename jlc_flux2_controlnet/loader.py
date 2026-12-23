@@ -62,6 +62,11 @@ JLC Flux2 ControlNet Loader Backend
 
   - Copyright (c) 2026 J. L. Córdova
   - Released under the **MIT License**.
+
+- Current Behavior
+  - The sampler preparation wrappers leave native model loading intact. Model
+    and mathematical references: docs/legal/third-party-notes.md.
+  - SPDX-License-Identifier: MIT
 """
 
 from __future__ import annotations

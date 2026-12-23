@@ -1,35 +1,29 @@
-# Experimental Inpaint Context Cache
+<a name="experimental-inpaint-context-cache"></a>
 
-> [!NOTE]
-> **Documentation status: Draft for Release 1.0.0.**  
-> This page follows the current release implementation and supplied workflows, but remains under editorial review. The source code and current ComfyUI node interfaces are authoritative for exact behavior.
-
-
-> [!WARNING]
-> **Experimental feature.** The In/Out-Paint Adapter and Inpaint Context Cache are functional Release 1.0.0 baselines, but are not represented as artifact-free or final mask-transition solutions.
-
+# Inpaint Context Preparation and Caching
 
 ## Purpose
 
-**JLC Flux2 Inpaint Context Cache - Experimental** precomputes the static mask-aware context used by the experimental In/Out-Paint Adapter:
+The stable Inpaint Adapter variants use static mask-aware context:
 
 - a packed four-channel hard inverse keep-mask context;
 - a VAE-encoded neutral-filled masked-source FLUX.2 latent.
 
-On a matching runtime request, the adapter can reuse those CPU tensors and avoid performing the masked-source VAE encode inside the first sampling step.
+For an eligible host, the native sampler lifecycle prepares the context before native joint model loading, using actual sampling geometry and the final Adapter VAE. That VAE is also authoritative for the host hint. Matching persistent CPU entries can be reused. Invocation-local preparation may retain context for this sample even when persistent admission is refused.
 
-## Required placement
+Ordinary qualifying workflows use the adapter with the normal sampler, requiring no separate cache-preparation branch. See [automatic preparation and caching](latent-caching.md) for independent limits, lifetimes and fallback.
 
-Use the cache node in the same mutually exclusive setup branch as:
+<a name="required-placement"></a>
 
-- JLC Flux2 ControlNet Latents Cache;
-- JLC Flux2 Reference Latents Cache.
+## Optional explicit preparation
 
-The setup branch must be executed before normal inference and in the same ComfyUI server process.
+The maintained [JLC Flux2 Conditioning Cache Prep](../nodes/cache-preparation.md) can explicitly prepare the same context. The older [JLC Flux2 Inpaint Context Cache - Deprecated](../nodes/inpaint-context-cache-experimental.md) remains registered and functional for existing workflows. Both use the maintained backend.
 
-## Critical `LATENT` wiring rule
+<a name="critical-latent-wiring-rule"></a>
 
-The `latent` input must come from the same **Empty Flux2 Latent** node used by the sampler.
+## LATENT wiring for explicit preparation
+
+When using unified explicit preparation of an active inpaint pair, connect `empty_flux2_latent` to the same **Empty Flux2 Latent** used by the sampler. The legacy specialist uses the `latent` socket. This diagram describes that legacy setup:
 
 ```text
 Empty Flux2 Latent
@@ -37,7 +31,7 @@ Empty Flux2 Latent
     └── Inpaint Context Cache latent
 ```
 
-Do not connect the sampler output. The cache needs target geometry before sampling and must match the adapter's active canvas.
+Use the same input latent, source image, mask and final Adapter VAE as inference. An optional Orchestrator `sampling_latent` may also supply advisory geometry. Actual sampling geometry and request identity remain authoritative.
 
 ## Exact geometry contract
 
@@ -48,11 +42,11 @@ The source `image` and `mask` must already match:
 
 Automatic spatial resizing is intentionally rejected. This prevents a visually plausible but incorrectly aligned mask from being silently cached.
 
-The source image must use ComfyUI IMAGE layout. The mask may use supported MASK layouts, but the final spatial dimensions must be exact.
+The source image must use ComfyUI IMAGE layout. The mask may use supported MASK layouts, but the final spatial dimensions must be exact. Image and mask source batches must be positive and equal or singleton-compatible. Canvas dimensions derive from the latent and effective VAE compression; unsupported geometry or incompatible batches may fail normal runtime validation.
 
 ## Cache preparation
 
-The cache node:
+The maintained context backend:
 
 1. validates FLUX.2 latent rank and 128-channel geometry;
 2. fingerprints the image, thresholded mask, VAE, target geometry, latent format, and hard-mask contract;
@@ -61,13 +55,11 @@ The cache node:
 5. otherwise prepares mask context and masked-source latent;
 6. stores detached contiguous CPU float32 tensors if capacity permits.
 
-Outputs pass through the input image and mask for branch routing and provide `cache_set` plus a human-readable `cache_report`.
+The legacy specialist outputs pass through the input image and mask for branch routing and provide `cache_set` plus a human-readable `cache_report`. The unified node reports complete, incomplete (an error with its report), or `no_cache_required` when all selected inputs are inactive.
 
 ## Runtime fallback
 
-Existing workflows remain valid without this node. If the adapter cannot find a matching shared entry, it performs inline preparation and continues.
-
-The cache is an optimization layer, not a separate required correctness path.
+The adapter checks actual geometry and cache identity when consuming context. If an eligible invocation-local result is unavailable, a matching persistent entry or normal inline preparation supplies context. Persistent admission refusal can still allow inference; validation or resource errors may fail. See the [inpainting guide](in-out-painting-experimental.md) for visual and spatial constraints.
 
 ## What the cache does not accelerate
 
@@ -84,7 +76,7 @@ A workflow can become computationally fast while still producing poor results fr
 
 ## Validated release pattern
 
-A validated warmed configuration includes:
+A historical warmed Release 1.0.x configuration included:
 
 - 1024 × 1536 target resolution;
 - three reduced-size reference images;

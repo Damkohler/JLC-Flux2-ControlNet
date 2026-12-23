@@ -1,4 +1,15 @@
-"""Explicit non-recursive composition for Flux.2 ControlNet branches."""
+"""Explicit non-recursive composition for Flux.2 ControlNet branches.
+
+Flat, ordered non-recursive child execution with shared side-model weights and
+patcher. Native injection hooks and eligible sampler-local preparation share
+the composition lifecycle.
+
+Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
+Concept and implementation by J. L. Córdova, with development assistance from
+ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+Copyright (c) 2026 J. L. Córdova. MIT License.
+SPDX-License-Identifier: MIT
+"""
 
 from __future__ import annotations
 
@@ -29,9 +40,11 @@ class JLCFlux2ComposedControl(comfy.controlnet.ControlBase):
         children: Iterable[JLCFlux2Control],
         *,
         diagnostics_enabled: bool = True,
+        sampling_geometry: tuple[int, int] | None = None,
     ):
         super().__init__()
         self.children = tuple(children)
+        self.sampling_geometry = sampling_geometry
         if len(self.children) < 1:
             raise ValueError("Flux2 composition requires at least one child control.")
         if not all(isinstance(child, JLCFlux2Control) for child in self.children):
@@ -62,6 +75,7 @@ class JLCFlux2ComposedControl(comfy.controlnet.ControlBase):
         copied = JLCFlux2ComposedControl(
             copied_children,
             diagnostics_enabled=self.diagnostics_enabled,
+            sampling_geometry=self.sampling_geometry,
         )
         self.copy_to(copied)
         return copied

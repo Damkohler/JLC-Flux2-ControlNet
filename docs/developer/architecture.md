@@ -42,7 +42,9 @@ Adds project icons, dynamic slot visibility and the explicit unified preparation
 
 ## Lazy side-model loading
 
-The Loader creates a `LazyFlux2ControlHandle` rather than immediately reading the multi-gigabyte checkpoint. Materialization occurs when ComfyUI discovers additional sampling models through `get_models()`. Earlier graph-execution discovery can trigger it before the sampler's native joint managed load. Header-based filtering does not materialize the full checkpoint.
+The Loader creates a `LazyFlux2ControlHandle` rather than immediately reading the multi-gigabyte checkpoint. Materialization occurs when ComfyUI asks a configured, active control for its models through `get_models()`. Header-based filtering does not materialize the full checkpoint.
+
+Since [ComfyUI commit c0117553](https://github.com/Comfy-Org/ComfyUI/commit/c01175530ed36fcb5961c2f2f2598e19b73287b9) the graph executor also calls `get_models()` on every node output that another node consumes, to protect the pinned RAM of models used by the running prompt. A bare Loader output, which has no hint yet, and a zero-strength control therefore report no model, so a workflow whose controls are all inactive never reads the checkpoint. An active control reports its model as soon as its Apply or Orchestrator output is consumed. That read happens before sampling and is intentional: without it the side model would not receive the executor's protection.
 
 The handle:
 
@@ -53,7 +55,7 @@ The handle:
 5. chooses inference and manual-cast dtypes through ComfyUI;
 6. constructs the side model on the meta device;
 7. assigns state tensors;
-8. wraps the model in `CoreModelPatcher`;
+8. wraps the model in `CoreModelPatcher`, with the storage policy ComfyUI detects for the checkpoint's disk;
 9. publishes the completed owner atomically.
 
 All shallow child controls from the same Loader object share this handle. The Loader detects supported dense BF16 and mixed FP8/BF16 representations from checkpoint contents. The mixed path validates scale/weight tensors and native quantization descriptors, and selects ComfyUI operations for materialization. Device placement and offloading remain under native model management.

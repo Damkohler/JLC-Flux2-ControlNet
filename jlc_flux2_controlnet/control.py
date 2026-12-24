@@ -194,8 +194,11 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
 
     def get_models(self):
         models = super().get_models()
-        # Strength zero is a true bypass: do not materialize or stage the 7.7 GiB side model.
-        if self.strength != 0.0:
+        # ComfyUI's executor also asks here as soon as a node output is consumed,
+        # so that the models of the running prompt keep their pinned RAM. Answer
+        # for a configured, active control only: a bare Loader output has no hint
+        # yet, and strength zero is a true bypass of the 7.7 GiB side model.
+        if self.strength != 0.0 and self.cond_hint_original is not None:
             models.append(self.ensure_materialized())
         return models
 

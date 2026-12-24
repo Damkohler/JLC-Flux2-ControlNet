@@ -28,7 +28,7 @@ The eligible host's packed mask and masked-source latent can be prepared in the 
 
 ## What the implementation optimizes
 
-- Deferred checkpoint ownership avoids reading the full side checkpoint at Loader-node execution. Native discovery can materialize it before joint model loading, including earlier discovery during graph execution.
+- Deferred checkpoint ownership avoids reading the full side checkpoint at Loader-node execution. ComfyUI's executor discovers an active control as soon as its Apply or Orchestrator output is consumed, which reads the checkpoint before sampling. A workflow whose controls all have zero strength does not read it.
 - ComfyUI `CoreModelPatcher` ownership participates in normal loading and offloading.
 - Orchestrator children share one model owner and weight set.
 - Exact zero-strength branches do not stage or execute the side model.

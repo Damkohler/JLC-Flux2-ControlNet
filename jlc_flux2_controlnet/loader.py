@@ -86,6 +86,7 @@ import torch
 import comfy.model_management
 import comfy.model_patcher
 import comfy.ops
+import comfy.storage
 import comfy.utils
 
 from .constants import EXPECTED_CONTROL_INPUT_CHANNELS, PROJECT_LOG_PREFIX
@@ -317,8 +318,8 @@ class LazyFlux2ControlHandle:
     """Shared, thread-safe owner for one deferred Flux.2 side model.
 
     Loader-node execution creates only this small holder. The selected checkpoint
-    is not read until ComfyUI gathers additional sampling models through
-    ``ControlBase.get_models()``. All shallow control copies and Orchestrator
+    is not read until ComfyUI asks a configured, active control for its models
+    through ``ControlBase.get_models()``. All shallow control copies and Orchestrator
     branches share the same holder and, after materialization, the same
     ``CoreModelPatcher``.
     """
@@ -678,6 +679,10 @@ class LazyFlux2ControlHandle:
                         input_scale_layers,
                     )
 
+                # Same storage policy as ComfyUI's own model loaders: on fast disks
+                # DynamicVRAM streams weights from the file instead of pinning RAM.
+                fast_disk = comfy.storage.state_dict_fast_disk(state_dict)
+
                 del state_dict
                 state_dict = None
                 gc.collect()
@@ -691,6 +696,7 @@ class LazyFlux2ControlHandle:
                     model,
                     load_device=load_device,
                     offload_device=offload_device,
+                    fast_disk=fast_disk,
                 )
 
                 # Publish only after every construction step succeeds. This
@@ -731,7 +737,7 @@ def load_jlc_flux2_controlnet(checkpoint_path: str, *, checkpoint_name: str = ""
         checkpoint_name=checkpoint_name,
     )
     logging.info(
-        "%s Registered lazy checkpoint handle [%s]: %s. No checkpoint tensors have been read; materialization is deferred until sampling-model discovery.",
+        "%s Registered lazy checkpoint handle [%s]: %s. No checkpoint tensors have been read; materialization is deferred until an active control uses it.",
         PROJECT_LOG_PREFIX,
         LAZY_LOADER_REVISION,
         handle.checkpoint_name,

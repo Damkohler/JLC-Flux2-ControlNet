@@ -117,6 +117,7 @@ Source-side regression tests use the native ComfyUI utilities with isolated fixt
 | `test_sampler_batch_compatibility.py` | Native batching/regrouping and Inpaint compatibility against accepted earlier behavior. |
 | `test_apply_sampler_qualification.py` | Both Apply variants, previous-control chains and supported native boundaries. |
 | `test_preparation_node_lifecycle.py` | Deprecated specialist registration and execution, existing outputs and cache use. |
+| `test_comfyui_alignment.py` | Single injection across distinct hook groups, checkpoint reads for active controls only and storage policy, through the real CPU sampler. Run with `COMFYUI_PATH=<checkout> pytest tests`. |
 | `test_conditional_save_security.py` | Output-boundary paths, links, collisions, lazy/mode/schema behavior and PNG fidelity. |
 
 The documented qualification context and limitations are in [Validation and Design History](validation-and-design-history.md).

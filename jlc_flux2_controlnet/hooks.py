@@ -348,6 +348,10 @@ def flux2_injection_wrapper(
     # matching exact-zero suffix and returns full-sequence residuals.
 
     local_options = transformer_options.copy()
+    # Claim the requests. ComfyUI installs this wrapper once per distinct hook
+    # group (several Loaders or composed controls in one sampler run), and each
+    # further copy must find nothing left to inject.
+    local_options[REQUESTS_KEY] = []
     patches_replace = comfy.patcher_extension.copy_nested_dicts(
         transformer_options.get("patches_replace", {})
     )

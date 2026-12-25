@@ -8,7 +8,6 @@ JLC-Flux2-ControlNet/
 │   ├── icons/
 │   └── workflows/
 │       ├── Reddit_Posts/
-│       ├── Release_0.1.0/
 │       └── Release_1.2.0/
 │           ├── inputs/
 │           └── results/
@@ -37,7 +36,6 @@ JLC-Flux2-ControlNet/
 Repository presentation and example workflows.
 
 - `icons/` contains package artwork.
-- `workflows/Release_0.1.0/` retains early regression examples.
 - `workflows/Release_1.2.0/` contains the five approved workflows, required input images and generated results.
 - `workflows/Reddit_Posts/` retains earlier community-post illustrations and workflow exports.
 

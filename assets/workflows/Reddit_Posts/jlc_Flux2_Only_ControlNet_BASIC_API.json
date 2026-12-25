@@ -349,7 +349,7 @@
       "switch": true,
       "save_when": "TRUE",
       "filename_prefix": "ComfyUI",
-      "output_folder": "G:\\My Drive\\AI Stuff\\2026-08-31\\ControlNet-Dev",
+      "output_folder": "output",
       "compress_level": 4,
       "image_on_true": [
         "867",

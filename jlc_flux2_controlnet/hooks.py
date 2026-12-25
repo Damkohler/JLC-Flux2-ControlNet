@@ -105,13 +105,17 @@ def _validate_flux2_module(module, requests: list[dict]) -> None:
             )
 
 
-def _run_side_branches_once(request_states, args):
+def _run_side_branches_once(requests, totals, args):
     """Evaluate each active branch once, explicitly and non-recursively."""
+    if totals["executed"]:
+        return
+    totals["executed"] = True
+
     active_requests = [
-        state["request"]
-        for state in request_states
-        if state["request"].get("control") is not None
-        and float(state["request"].get("strength", 1.0)) != 0.0
+        request
+        for request in requests
+        if request.get("control") is not None
+        and float(request.get("strength", 1.0)) != 0.0
     ]
 
     by_owner: dict[int, list[dict]] = {}
@@ -130,17 +134,8 @@ def _run_side_branches_once(request_states, args):
                 note(owner_requests)
 
     multiple = len(active_requests) > 1
-    for state in request_states:
-        if state["executed"]:
-            continue
-
-        request = state["request"]
-        control = request.get("control")
-        strength = float(request.get("strength", 1.0))
-        if control is None or strength == 0.0:
-            state["executed"] = True
-            continue
-
+    for request in active_requests:
+        control = request["control"]
         residuals = control.execute_side_branch(
             request,
             img=args["img"],
@@ -154,9 +149,8 @@ def _run_side_branches_once(request_states, args):
                 f"Expected {len(CONTROL_LAYERS)} Flux2 control residuals, got {len(residuals)}."
             )
 
-        state["residuals"] = residuals
-        state["executed"] = True
         control.note_diagnostic_sidebranch(request, args["img"], args["txt"], residuals)
+        _accumulate_residuals(totals, args["img"], request, residuals, multiple)
 
         # Match the established JLC non-recursive ownership discipline: one
         # child finishes before the next child is evaluated.
@@ -185,8 +179,35 @@ def _validated_residual(block_index: int, image, request: dict, residual):
     return residual
 
 
-def _apply_block_residuals(block_index: int, out: dict, request_states):
-    """Combine child residuals explicitly, then inject once into the native block."""
+def _accumulate_residuals(totals: dict, image, request: dict, residuals: list, multiple: bool):
+    """Fold one finished child into the shared per-block totals.
+
+    A lone child stays unscaled, so its strength is applied while adding to the
+    image. With several children the first child's tensors become the totals.
+    The caller's list is emptied so that each child is freed before the next.
+    """
+    strength = float(request.get("strength", 1.0))
+    blocks = totals["blocks"]
+    for index, block_index in enumerate(CONTROL_LAYERS):
+        residual = _validated_residual(block_index, image, request, residuals[index])
+        residuals[index] = None
+        combined = blocks[index]
+        if combined is None:
+            if multiple and strength != 1.0:
+                residual.mul_(strength)
+            blocks[index] = residual
+        elif residual.shape != combined.shape:
+            raise RuntimeError(
+                f"Flux2 composed residual shape mismatch at block {block_index}: "
+                f"first={tuple(combined.shape)}, next={tuple(residual.shape)}."
+            )
+        else:
+            combined.add_(residual, alpha=strength)
+    totals["participants"].append(request)
+
+
+def _apply_block_residuals(block_index: int, out: dict, totals: dict):
+    """Inject the combined residual once into the native block."""
     residual_index = CONTROL_LAYERS.index(block_index)
     image = out.get("img")
     if image is None:
@@ -194,91 +215,40 @@ def _apply_block_residuals(block_index: int, out: dict, request_states):
             f"Flux2 double-block replacement for block {block_index} did not return an 'img' tensor."
         )
 
-    participants = []
-    for state in request_states:
-        request = state["request"]
-        control = request.get("control")
-        residuals = state.get("residuals")
-        if control is None or residuals is None:
-            continue
+    participants = totals["participants"]
+    if participants:
+        # Release each block's residual after its only use. Another replacement
+        # may have changed the image since accumulation, so check it again.
+        residual = totals["blocks"][residual_index]
+        totals["blocks"][residual_index] = None
+        residual = _validated_residual(block_index, image, participants[0], residual)
+        strengths = [float(request.get("strength", 1.0)) for request in participants]
 
-        residual = residuals[residual_index]
-        residual = _validated_residual(block_index, image, request, residual)
-        participants.append(
-            {
-                "request": request,
-                "control": control,
-                "owner": _request_owner(request),
-                "strength": float(request.get("strength", 1.0)),
-                "residual": residual,
-            }
-        )
+        if len(participants) == 1:
+            # Preserve the already-validated single-ControlNet path exactly.
+            image[:, : residual.shape[1]].add_(residual, alpha=strengths[0])
+            composed_owners = []
+        else:
+            image[:, : residual.shape[1]].add_(residual)
+            composed_owners = [
+                owner for owner in _unique_owners(participants)
+                if getattr(owner, "note_composed_injection", None) is not None
+            ]
 
-    if len(participants) == 1:
-        # Preserve the already-validated single-ControlNet path exactly.
-        participant = participants[0]
-        residual = participant["residual"]
-        strength = participant["strength"]
-        image[:, : residual.shape[1]].add_(residual, alpha=strength)
-        participant["control"].note_diagnostic_injection(
-            block_index=block_index,
-            strength=strength,
-            residual=residual,
-        )
-    elif len(participants) > 1:
-        # Take ownership only once: clone the first child residual, scale it,
-        # then accumulate later children in-place before one native injection.
-        first = participants[0]
-        combined = first["residual"].clone()
-        if first["strength"] != 1.0:
-            combined.mul_(first["strength"])
-
-        for participant in participants[1:]:
-            residual = participant["residual"]
-            if residual.shape != combined.shape:
-                raise RuntimeError(
-                    f"Flux2 composed residual shape mismatch at block {block_index}: "
-                    f"first={tuple(combined.shape)}, next={tuple(residual.shape)}."
-                )
-            combined.add_(residual, alpha=participant["strength"])
-
-        image[:, : combined.shape[1]].add_(combined)
-
-        owners = []
-        seen = set()
-        for participant in participants:
-            owner = participant["owner"]
-            if owner is None or id(owner) in seen:
-                continue
-            seen.add(id(owner))
-            owners.append(owner)
-
-        strengths = [participant["strength"] for participant in participants]
-        composed_notified = False
-        for owner in owners:
-            note = getattr(owner, "note_composed_injection", None)
-            if note is not None:
-                note(
+        for owner in composed_owners:
+            owner.note_composed_injection(
+                block_index=block_index,
+                strengths=strengths,
+                residual=residual,
+            )
+        # A single control, or unsupported manually chained single controls.
+        if not composed_owners:
+            for request, strength in zip(participants, strengths):
+                request["control"].note_diagnostic_injection(
                     block_index=block_index,
-                    strengths=strengths,
-                    residual=combined,
+                    strength=strength,
+                    residual=residual,
                 )
-                composed_notified = True
-
-        # Defensive fallback for unsupported manually chained single controls.
-        if not composed_notified:
-            for participant in participants:
-                participant["control"].note_diagnostic_injection(
-                    block_index=block_index,
-                    strength=participant["strength"],
-                    residual=participant["residual"],
-                )
-
-    # Release each block's child residual after its final use.
-    for state in request_states:
-        residuals = state.get("residuals")
-        if residuals is not None:
-            residuals[residual_index] = None
 
     out["img"] = image
     return out
@@ -287,20 +257,21 @@ def _apply_block_residuals(block_index: int, out: dict, request_states):
 def _make_injection_replacement(
     block_index: int,
     existing_replacement: Callable | None,
-    request_states,
+    requests,
+    totals,
 ):
     """Compose with any existing replacement, then inject the JLC residual."""
 
     def injection_replacement(args, extra_options):
         if block_index == CONTROL_LAYERS[0]:
-            _run_side_branches_once(request_states, args)
+            _run_side_branches_once(requests, totals, args)
 
         if existing_replacement is not None:
             out = existing_replacement(args, extra_options)
         else:
             out = extra_options["original_block"](args)
 
-        return _apply_block_residuals(block_index, out, request_states)
+        return _apply_block_residuals(block_index, out, totals)
 
     return injection_replacement
 
@@ -357,11 +328,8 @@ def flux2_injection_wrapper(
     )
     dit_replacements = patches_replace.setdefault("dit", {})
 
-    # Mutable child residuals live only inside this denoising forward.
-    request_states = [
-        {"request": request, "executed": False, "residuals": None}
-        for request in requests
-    ]
+    # Mutable residual totals live only inside this denoising forward.
+    totals = {"executed": False, "participants": [], "blocks": [None] * len(CONTROL_LAYERS)}
 
     for block_index in CONTROL_LAYERS:
         key = ("double_block", block_index)
@@ -369,7 +337,8 @@ def flux2_injection_wrapper(
         dit_replacements[key] = _make_injection_replacement(
             block_index,
             existing,
-            request_states,
+            requests,
+            totals,
         )
 
     local_options["patches_replace"] = patches_replace

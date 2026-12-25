@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/release-v1.2.1-blue.svg">
+  <img alt="Release" src="https://img.shields.io/badge/release-v1.2.2-blue.svg">
   <img alt="ComfyUI custom nodes" src="https://img.shields.io/badge/ComfyUI-custom%20nodes-2f80ed.svg">
   <img alt="FLUX2 ControlNet" src="https://img.shields.io/badge/FLUX2-ControlNet-6f42c1.svg">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab.svg">
@@ -27,7 +27,7 @@ The project provides a conventional single-ControlNet Apply path and a **flat, n
 
 **Version 1.2.0 introduces automatic pre-sampling conditioning preparation and caching for eligible workflows.** Ordinary Apply, Orchestrator, reference-image and inpainting workflows use their usual connections and require no separate cache-preparation branch. Optional explicit preparation remains available for advanced workflow control.
 
-**v1.2.1 is a [packaging maintenance release](RELEASE_NOTES.md)** with the same functional behavior as v1.2.0.
+**[v1.2.2](RELEASE_NOTES.md) confines Conditional Save Image to the ComfyUI output directory and removes the environment-variable settings.** ControlNet computation, default cache limits and node identifiers are unchanged. Workflows that saved to another folder or drive need `output_folder` changed; see the release notes.
 
 > **Extend FLUX.2 without replacing it.**
 
@@ -44,7 +44,7 @@ The project provides a conventional single-ControlNet Apply path and a **flat, n
 - **Optional unified Conditioning Cache Prep** for advanced workflows
 - **Deprecated specialist cache-prep nodes retained** for existing workflows and backward compatibility
 - **Dynamic slot interfaces** that expose only the configured ControlNet, reference-image, and cache-preparation sockets
-- **Conditional Save Image** utility designed for branch-gated cache workflows
+- **Conditional Save Image** utility designed for branch-gated cache workflows, saving inside the ComfyUI output directory
 - **Stable Inpaint Adapter and Advanced variant** for mask-aware FLUX.2-dev Fun ControlNet Union workflows
 
 ## Project Principles
@@ -59,7 +59,7 @@ The project provides a conventional single-ControlNet Apply path and a **flat, n
 
 ## Included Workflows
 
-Five v1.2.0 examples demonstrate a progression from single-ControlNet pose guidance to combined spatial and reference-image conditioning, mask-aware editing, and optional explicit cache preparation. They remain available on GitHub. Registry installations of v1.2.1 download the examples separately using the links below.
+Five v1.2.0 examples demonstrate a progression from single-ControlNet pose guidance to combined spatial and reference-image conditioning, mask-aware editing, and optional explicit cache preparation. They remain available on GitHub. Registry installations of v1.2.2 download the examples separately using the links below.
 
 Start with Example 01, then compare Examples 02–04. Each displayed ComfyUI workflow graph shows the node architecture and can be clicked to open its full-resolution PNG. The PNG contains embedded workflow data and can be dragged directly onto the canvas. JSON workflows and separate generated-result PNGs with embedded workflow data are available via the links beneath each graph.
 
@@ -359,7 +359,6 @@ JLC-Flux2-ControlNet/
 │   ├── icons/
 │   └── workflows/
 │       ├── Reddit_Posts/
-│       ├── Release_0.1.0/
 │       └── Release_1.2.0/
 │           ├── inputs/
 │           └── results/

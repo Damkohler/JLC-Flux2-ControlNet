@@ -20,7 +20,7 @@ The unified Loader introduced in Release 1.1.0 supports compatible dense BF16 an
 
 | Compatibility layer | Scope |
 |---|---|
-| Declared support floor | v1.2.1 retains the v1.2.0 support floor of `requires-comfyui = ">=0.48.2"` and Python `>=3.10`. The floor uses the demonstrated computational reference and focused source review of the final changes. |
+| Declared support floor | v1.2.2 retains the v1.2.0 support floor of `requires-comfyui = ">=0.48.2"` and Python `>=3.10`. The floor uses the demonstrated computational reference and focused source review of the final changes. |
 | Source-level compatibility | Inspection of [ComfyUI v0.25.0](https://github.com/Comfy-Org/ComfyUI/commit/135abed8da169e33ab0b86550e05e3ae55d6df8c) found the relevant native FLUX.2 latent/model, ControlBase, hook, patcher, sampler lifecycle and mixed-precision APIs. This historical inspection established source-level evidence only. End-to-end qualification at v0.25.0 was not performed. |
 | Demonstrated end-to-end qualification | Controlled real-checkpoint comparisons of advisory and automatic preparation, subsequent Apply and batch qualification, CPU and native interface validation used [ComfyUI v0.48.2, native commit d17e3b67206f516a278a7b4b22bd312cdb0ec2ca](https://github.com/Comfy-Org/ComfyUI/commit/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca). Split-device experiments used a CLIP device-routing adjustment in the isolated qualification environment. |
 | Subsequent installed-environment qualification | [ComfyUI v0.49.3, native commit a75193d3](https://github.com/Comfy-Org/ComfyUI/commit/a75193d3fb7218b5bc53d8be6f2542a6cbcc5def) with frontend 1.61.21 supported subsequent installation, interface refinements and maintainer acceptance. |
@@ -32,7 +32,7 @@ Automatic sampler-local preparation is capability- and invocation-dependent. The
 
 ## Install through the Comfy Registry or Manager
 
-When v1.2.1 is available in the Comfy Registry or Manager, search for **JLC Flux2 ControlNet**, confirm the desired version is available, then use the normal install or update action. Check the selected published version in your installation. Availability depends on the actual Registry listing and version state.
+When v1.2.2 is available in the Comfy Registry or Manager, search for **JLC Flux2 ControlNet**, confirm the desired version is available, then use the normal install or update action. Check the selected published version in your installation. Availability depends on the actual Registry listing and version state.
 
 When the intended version is unavailable there, use the GitHub installation method below, checking which version is publicly released. Registry releases are versioned snapshots. A later change to GitHub `main` does not silently rewrite an already published Registry version.
 
@@ -117,7 +117,7 @@ Equivalent local preprocessors or routing utilities may be substituted where app
 
 ## Verify installation
 
-After restarting ComfyUI, verify the console import and the following registered names and identifiers for v1.2.1. Ten maintained nodes and three deprecated specialized preparation nodes are registered. The legacy specialists remain functional and accessible by identifier, even if the frontend hides them from ordinary search. A saved custom node title may retain an earlier name.
+After restarting ComfyUI, verify the console import and the following registered names and identifiers for v1.2.2. Ten maintained nodes and three deprecated specialized preparation nodes are registered. The legacy specialists remain functional and accessible by identifier, even if the frontend hides them from ordinary search. A saved custom node title may retain an earlier name.
 
 | Registered display name | Serialized identifier | Lifecycle |
 |---|---|---|

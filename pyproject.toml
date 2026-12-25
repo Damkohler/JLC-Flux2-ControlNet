@@ -1,6 +1,6 @@
 [project]
 name = "jlc-flux2-controlnet"
-version = "1.2.1"
+version = "1.2.2"
 description = "A ComfyUI-native FLUX.2-dev ControlNet toolkit for Fun Union checkpoints, with dense BF16 and mixed FP8/BF16 loading, single-ControlNet Apply nodes, flat non-recursive multi-ControlNet orchestration, multi-reference image conditioning, and mask-aware inpainting and outpainting. Automatic conditioning preparation and independent CPU latent caches simplify workflows and reduce redundant computation while preserving ComfyUI's native sampling lifecycle. Optional explicit cache preparation and conditional image saving support advanced workflows."
 authors = [
     { name = "J. L. Córdova", email = "jose.l.cordova@gmail.com" }

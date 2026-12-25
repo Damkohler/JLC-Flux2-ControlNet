@@ -1,6 +1,6 @@
 # Included Workflows
 
-Release 1.2.0 provides five approved examples covering single and multiple ControlNets, reference images, mask-aware inpainting and optional explicit conditioning cache preparation. These examples remain available on GitHub for v1.2.1; Registry installations download them separately using the links below.
+Release 1.2.0 provides five approved examples covering single and multiple ControlNets, reference images, mask-aware inpainting and optional explicit conditioning cache preparation. These examples remain available on GitHub for v1.2.2; Registry installations download them separately using the links below.
 
 PNG workflow files contain embedded ComfyUI workflow data and can be dragged directly onto the canvas. JSON files are provided for standard loading and source control. The [project README](../../README.md#included-workflows) includes the full-resolution graphs, required input images and generated results for each example.
 

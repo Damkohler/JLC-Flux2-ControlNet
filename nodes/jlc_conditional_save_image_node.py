@@ -40,9 +40,9 @@ JLC Conditional Save Image
     writing a PNG.
 
 - Saving Contract
-  - Relative destinations remain confined to ComfyUI's configured output.
-    Explicit absolute local destinations may select a different directory; the resolved
-    selected directory then bounds filename and final-file validation.
+  - Saves only inside ComfyUI's configured output directory. Relative
+    subfolders, and absolute paths that resolve inside that directory, are
+    accepted. ComfyUI's --output-directory option relocates it.
 
   - PNG workflow metadata is preserved unless ComfyUI metadata saving is
     disabled.
@@ -62,11 +62,10 @@ JLC Conditional Save Image
   - Released under the **MIT License**.
 
 - Current Behavior
-  - Relative destinations must canonically resolve inside the configured output
-    root; explicit absolute local destinations may select an external directory.
-    Native filename tokens and exclusive file creation
-    are retained. Path-based checks have residual limits under concurrent
-    filesystem mutation.
+  - Destinations must canonically resolve inside the configured output root.
+    Environment variables and "~" are not expanded. Native filename tokens
+    and exclusive file creation are retained. Path-based checks have residual
+    limits under concurrent filesystem mutation.
   - SPDX-License-Identifier: MIT
 """
 
@@ -98,8 +97,7 @@ MANIFEST = {
         "one shared BOOLEAN selector. Packaged as a companion to the JLC Flux2 "
         "cache-prep nodes so a single control can choose the active branch "
         "while only configured Boolean states write PNG files."
-        " Relative destinations stay within the configured output root; explicit "
-        "absolute local destinations may select a different directory. Native filename "
+        " Destinations stay within the configured output root. Native filename "
         "tokens and exclusive file creation "
         "are retained. Path-based checks have residual limits under concurrent "
         "filesystem mutation."
@@ -115,6 +113,10 @@ MANIFEST = {
 
 
 _SAVE_WHEN_VALUES = ("FALSE", "TRUE", "BOTH", "NONE")
+_OUTSIDE_OUTPUT_MESSAGE = (
+    "Images can only be saved inside ComfyUI's output directory. Use 'output' or a "
+    "subfolder, or start ComfyUI with --output-directory to relocate it."
+)
 
 
 def _ordinary_path(path: str) -> str:
@@ -193,12 +195,12 @@ def _canonical_path(path: str) -> str:
 
 
 def _inside_output(root: str, path: str) -> str:
-    """Resolve a destination against the chosen canonical save boundary."""
+    """Resolve a destination against a canonical directory inside ComfyUI output."""
     if os.name == "nt":
         drive, _ = os.path.splitdrive(path)
         root_drive, _ = os.path.splitdrive(root)
         if drive.startswith("\\\\") and os.path.normcase(drive) != os.path.normcase(root_drive):
-            raise ValueError("UNC destinations must stay within the selected save share.")
+            raise ValueError(_OUTSIDE_OUTPUT_MESSAGE)
     resolved = _canonical_path(path)
     root_parts = Path(root).parts
     resolved_parts = Path(resolved).parts
@@ -210,44 +212,19 @@ def _inside_output(root: str, path: str) -> str:
         and resolved_parts[1:len(root_parts)] == root_parts[1:]
     )
     if not inside:
-        raise ValueError("The save destination must resolve inside the selected save boundary.")
+        raise ValueError(_OUTSIDE_OUTPUT_MESSAGE)
     return resolved
 
 
-def _lexically_inside(root: str, path: str) -> bool:
-    """Identify paths apparently under a root before filesystem-link resolution."""
-    root = os.path.normcase(os.path.abspath(root))
-    path = os.path.normcase(os.path.abspath(path))
-    try:
-        return os.path.commonpath((root, path)) == root
-    except ValueError:
-        return False
-
-
 def _resolve_output_directory(output_folder: str, configured_root: str) -> tuple[str, str]:
-    """Return (canonical boundary, destination) without creating directories."""
-    apparent_root = os.path.abspath(_ordinary_path(configured_root))
-    output_root = _canonical_path(apparent_root)
-    raw = _ordinary_path(
-        os.path.expandvars(os.path.expanduser(str(output_folder or "output").strip())) or "output"
-    )
+    """Return (canonical output root, destination) without creating directories."""
+    output_root = _canonical_path(configured_root)
+    raw = _ordinary_path(str(output_folder or "").strip() or "output")
     _validate_path_components(raw)
     if os.path.isabs(raw):
         if ".." in raw.replace("\\", "/").split("/"):
             raise ValueError("An absolute output destination must not contain parent traversal.")
-        # A spelling under the configured output (including an operator alias)
-        # must not escape it through an existing symlink or junction.
-        if _lexically_inside(apparent_root, raw) or _lexically_inside(output_root, raw):
-            return output_root, _inside_output(output_root, raw)
-        # Retain the existing protection against contacting an unrelated UNC
-        # share supplied by a workflow. Explicit external local drive paths
-        # do not require an additional server setting.
-        if os.name == "nt" and os.path.splitdrive(raw)[0].startswith("\\\\"):
-            raise ValueError("External UNC shares are not supported; use a local absolute path or the configured output share.")
-        # An explicitly selected external directory supplies its own boundary.
-        # It is not an authorization sandbox for untrusted workflows.
-        target = _canonical_path(raw)
-        return target, target
+        return output_root, _inside_output(output_root, raw)
 
     normalized = raw.replace("\\", "/").strip("/")
     if normalized.lower() in {"", ".", "output"}:
@@ -303,7 +280,7 @@ class JLCConditionalSaveImage:
     ]
     DESCRIPTION = (
         "Requests only the selected lazy image branch and saves lossless PNGs for "
-        "configured Boolean states to the configured output or an explicitly selected local folder."
+        "configured Boolean states inside the ComfyUI output directory."
     )
     FUNCTION = "save_images"
     RETURN_TYPES = ("IMAGE", "STRING")
@@ -379,8 +356,8 @@ class JLCConditionalSaveImage:
                         "default": "output",
                         "tooltip": (
                             "Use 'output', a relative subfolder inside the ComfyUI output "
-                            "directory, or an explicit absolute destination on a local drive. "
-                            "Only run trusted workflows; the selected folder bounds filename paths."
+                            "directory, or an absolute path that resolves inside it. Other "
+                            "locations are refused; use --output-directory to relocate output."
                         ),
                     },
                 ),
@@ -403,6 +380,22 @@ class JLCConditionalSaveImage:
                 "extra_pnginfo": "EXTRA_PNGINFO",
             },
         }
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, output_folder=None, save_when=None, switch=None):
+        """Refuse a known-bad folder before the workflow runs. Linked inputs are None."""
+        if save_when is not None and save_when not in _SAVE_WHEN_VALUES:
+            return f"Unsupported save_when value: {save_when!r}."
+        if output_folder is None or save_when is None:
+            return True
+        states = (True, False) if switch is None else (switch,)
+        if not any(_save_is_enabled(state, save_when) for state in states):
+            return True
+        try:
+            _resolve_output_directory(output_folder, folder_paths.get_output_directory())
+        except (OSError, ValueError) as error:
+            return str(error)
+        return True
 
     def check_lazy_status(
         self,

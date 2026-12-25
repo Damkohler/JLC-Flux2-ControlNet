@@ -17,7 +17,7 @@ This output node combines lazy branch selection with optional PNG saving for mut
 | `switch` | BOOLEAN | `false` | Selects the active expensive branch. |
 | `save_when` | dropdown | `TRUE` | Chooses which switch states write PNG files. |
 | `filename_prefix` | STRING | `ComfyUI` | Supports normal ComfyUI formatting and `%batch_num%`. |
-| `output_folder` | STRING | `output` | Configured ComfyUI output root, relative subfolder, or explicitly selected absolute local directory. |
+| `output_folder` | STRING | `output` | ComfyUI output directory, a relative subfolder of it, or an absolute path that resolves inside it. |
 | `compress_level` | INT | `4` | PNG compression `0–9`. |
 
 Hidden prompt and workflow metadata are embedded unless ComfyUI metadata writing is disabled.
@@ -54,11 +54,16 @@ The setup branch executes without writing a final image, and the inference branc
 
 - `output` writes to the ComfyUI output directory.
 - A relative folder resolves inside the output directory.
-- An explicit absolute local destination may select a directory outside ComfyUI's configured output, including another local drive. Its resolved directory becomes the save boundary.
-- Relative paths and absolute paths spelled under the configured output root must resolve within that root, including when symbolic links or Windows junctions are present. Environment-variable and user-directory expansion follows the same rules. Absolute destinations containing parent traversal are rejected.
+- An absolute path is accepted only when it resolves inside ComfyUI's configured output directory. Any other location, including another drive, is refused.
+- To save somewhere else, start ComfyUI with `--output-directory <path>`. This relocates the output directory for every node.
+- Paths are checked after resolving symbolic links and Windows junctions, so a link inside the output directory cannot lead a save outside it. Absolute destinations containing parent traversal are rejected.
+- Environment variables (`%NAME%`, `$NAME`) and `~` are not expanded.
+- When `output_folder` and `save_when` are set on the node, a refused folder is reported before the workflow runs. A folder supplied by another node is checked when the image is saved.
 - The node validates the filename prefix, its resolved subdirectory and each final PNG path. Exclusive file creation preserves occupied files and file links. The node advances the image counter on an occupied filename, subject to path containment validation.
 
-Conditional Save Image uses strengthened filesystem path validation to guard against unintended directory escapes through symbolic links and junctions, while retaining support for explicitly selected absolute local output directories. Filename paths must remain within the selected destination. Run trusted workflows because an absolute local destination can select a folder accessible to the ComfyUI process.
+Filename paths must remain within the selected destination.
+
+**Changed in v1.2.2:** v1.2.1 and earlier could save to any local folder. Workflows that did so need `output_folder` changed to `output` or a subfolder.
 
 When saving is disabled for the selected state, the node returns the selected image and an empty path without resolving the output location or creating files or directories.
 

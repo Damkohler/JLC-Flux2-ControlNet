@@ -92,7 +92,7 @@ User-facing ComfyUI node classes.
 | `jlc_flux2_reference_latent_cache_prep_node.py` | Reference Latents Cache - Deprecated |
 | `jlc_flux2_inpaint_context_cache_prep_node.py` | Inpaint Context Cache - Deprecated |
 | `jlc_flux2_controlnet_inpaint_adapter_node.py` | Stable Inpaint Adapter and Inpaint Adapter Advanced |
-| `jlc_conditional_save_image_node.py` | Maintained lazy conditional PNG utility with resolved save-boundary validation and explicit absolute local destinations |
+| `jlc_conditional_save_image_node.py` | Maintained lazy conditional PNG utility confined to the ComfyUI output directory by resolved-path validation |
 
 `nodes/__init__.py` marks the node module namespace. The root initializer supplies the actual registered names and mappings. See [Installation](../getting-started/installation.md#verify-installation) for the 13 public identifiers and lifecycle statuses.
 

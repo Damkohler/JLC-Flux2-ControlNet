@@ -27,7 +27,7 @@ The project provides a conventional single-ControlNet Apply path and a **flat, n
 
 **Version 1.2.0 introduces automatic pre-sampling conditioning preparation and caching for eligible workflows.** Ordinary Apply, Orchestrator, reference-image and inpainting workflows use their usual connections and require no separate cache-preparation branch. Optional explicit preparation remains available for advanced workflow control.
 
-**[v1.2.2](RELEASE_NOTES.md) confines Conditional Save Image to the ComfyUI output directory and removes the environment-variable settings.** ControlNet computation, default cache limits and node identifiers are unchanged. Workflows that saved to another folder or drive need `output_folder` changed; see the release notes.
+**[v1.2.2](RELEASE_NOTES.md) fixes controls being applied more than once in some multi-Loader and multi-Orchestrator graphs, confines Conditional Save Image to the ComfyUI output directory and removes the environment-variable settings.** Affected graphs will produce different, correctly weighted images. Workflows that saved to another folder or drive need `output_folder` changed. See the release notes.
 
 > **Extend FLUX.2 without replacing it.**
 

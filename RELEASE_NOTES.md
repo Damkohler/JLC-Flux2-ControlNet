@@ -1,6 +1,16 @@
-# v1.2.2 - Output confinement and fixed cache defaults
+# v1.2.2 - Single ControlNet injection, output confinement and fixed cache defaults
 
-ControlNet computation, node identifiers and default cache limits are unchanged from v1.2.1.
+Node inputs, outputs, identifiers and default cache limits are unchanged from v1.2.1.
+
+**Each control now runs and injects once per model call.** Previously, some graphs ran every branch once per ComfyUI hook group and multiplied its strength:
+
+- an Apply chain fed by two different Loader outputs;
+- separate standard Orchestrators on positive and negative conditioning;
+- combined conditionings passed through the standard Orchestrator.
+
+**Workflows wired this way will produce different, correctly weighted images.** Single-Loader Apply chains, and a single Orchestrator with one conditioning entry, are unchanged.
+
+**Model loading follows current ComfyUI behavior.** The side checkpoint is no longer read when every control has zero strength, and the Loader now passes ComfyUI's fast-disk storage policy to the model patcher.
 
 **Conditional Save Image now saves only inside the ComfyUI output directory.** Subfolders of any depth still work, as do absolute paths that resolve inside that directory. Other locations are refused, before the workflow runs where the folder is set on the node. Environment variables and `~` in `output_folder` are no longer expanded.
 

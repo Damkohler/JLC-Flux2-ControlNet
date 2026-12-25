@@ -19,7 +19,6 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import os
 import threading
 import time
 import weakref
@@ -35,28 +34,7 @@ from .constants import PROJECT_LOG_PREFIX
 
 HINT_PREPROCESS_CONTRACT_REVISION = "jlc-flux2-hint-latent-v1"
 _DEFAULT_MAX_ENTRIES = 32
-_DEFAULT_MAX_CPU_BYTES = 512 * 1024 * 1024
-
-
-def _env_bool(name: str, default: bool) -> bool:
-    value = os.environ.get(name)
-    if value is None:
-        return bool(default)
-    return value.strip().lower() in {"1", "true", "yes", "on", "y"}
-
-
-def _env_int(name: str, default: int) -> int:
-    try:
-        return int(os.environ.get(name, default))
-    except Exception:
-        return int(default)
-
-
-def _env_max_cpu_bytes() -> int:
-    if "JLC_FLUX2_HINT_CACHE_MAX_CPU_BYTES" in os.environ:
-        return max(0, _env_int("JLC_FLUX2_HINT_CACHE_MAX_CPU_BYTES", _DEFAULT_MAX_CPU_BYTES))
-    max_mb = max(0, _env_int("JLC_FLUX2_HINT_CACHE_MAX_CPU_MB", 256))
-    return max_mb * 1024 * 1024
+_DEFAULT_MAX_CPU_BYTES = 256 * 1024 * 1024
 
 
 _TOKEN_LOCK = threading.RLock()
@@ -563,11 +541,7 @@ _previous_cache = globals().get("HINT_LATENT_CACHE")
 if _previous_cache is not None and hasattr(_previous_cache, "clear"):
     _previous_cache.clear(reason="module_reload", diagnostics=False)
 
-HINT_LATENT_CACHE = HintLatentCache(
-    max_entries=max(0, _env_int("JLC_FLUX2_HINT_CACHE_MAX_ENTRIES", _DEFAULT_MAX_ENTRIES)),
-    max_cpu_bytes=_env_max_cpu_bytes(),
-    enabled=_env_bool("JLC_FLUX2_HINT_CACHE_ENABLED", True),
-)
+HINT_LATENT_CACHE = HintLatentCache()
 
 
 def clear_hint_latent_cache(*, diagnostics: bool = True) -> int:

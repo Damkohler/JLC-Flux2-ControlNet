@@ -125,7 +125,7 @@ JLC Flux2 ControlNet Inpaint Adapter
     negative conditioning. Eligible static context prepares at sampler entry;
     exact runtime matching and inline fallback remain available. Persistent CPU
     retention is independent of automatic preparation. Default inherit uses the
-    current server policy, initially environment-defined. Explicit override and
+    current server policy, initially 32 entries and 256 MiB. Explicit override and
     clear apply only on actual node execution; zero limits disable retention.
     The last successful override controls this cache domain.
   - SPDX-License-Identifier: MIT
@@ -168,7 +168,7 @@ MANIFEST = {
         "negative conditioning. Eligible static context prepares at sampler entry; "
         "exact runtime matching and inline fallback remain available. Persistent CPU "
         "retention is independent of automatic preparation. Default inherit uses the "
-        "current server policy, initially environment-defined. Explicit override and "
+        "current server policy, initially 32 entries and 256 MiB. Explicit override and "
         "clear apply only on actual node execution; zero limits disable retention. "
         "The last successful override controls this cache domain."
     ),

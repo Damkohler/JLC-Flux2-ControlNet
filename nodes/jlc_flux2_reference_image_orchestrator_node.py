@@ -91,7 +91,7 @@ JLC Flux2 Reference Image Orchestrator
     optional explicit preparation; the historical Reference Latents Cache node
     is deprecated. Persistent CPU retention is independent of automatic
     preparation. Default inherit uses the current server policy, initially
-    environment-defined. Explicit override and clear apply only on actual node
+    32 entries and 256 MiB. Explicit override and clear apply only on actual node
     execution; zero limits disable retention. The last successful override
     controls this cache domain.
   - SPDX-License-Identifier: MIT
@@ -149,7 +149,7 @@ MANIFEST = {
         "optional explicit preparation; the historical Reference Latents Cache node "
         "is deprecated. Persistent CPU retention is independent of automatic "
         "preparation. Default inherit uses the current server policy, initially "
-        "environment-defined. Explicit override and clear apply only on actual node "
+        "32 entries and 256 MiB. Explicit override and clear apply only on actual node "
         "execution; zero limits disable retention. The last successful override "
         "controls this cache domain."
     ),

@@ -202,7 +202,7 @@ JLC Flux2 ControlNet Orchestrator
   - Optional sampling_latent supplies advisory geometry; exact runtime checks
     determine reuse and inline fallback. Persistent CPU retention is
     independent of automatic preparation. Default inherit uses the current
-    server policy, initially environment-defined. Explicit override and clear
+    server policy, initially 32 entries and 256 MiB. Explicit override and clear
     apply only on actual node execution; zero limits disable retention. The
     last successful override controls this cache domain.
   - SPDX-License-Identifier: MIT
@@ -243,7 +243,7 @@ MANIFEST = {
         " Optional sampling_latent supplies advisory geometry; exact runtime checks "
         "determine reuse and inline fallback. Persistent CPU retention is independent"
         " of automatic preparation. Default inherit uses the current server policy, "
-        "initially environment-defined. Explicit override and clear apply only on "
+        "initially 32 entries and 256 MiB. Explicit override and clear apply only on "
         "actual node execution; zero limits disable retention. The last successful "
         "override controls this cache domain."
     ),

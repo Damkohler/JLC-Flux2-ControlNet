@@ -4,8 +4,8 @@ Concept and implementation by J. L. Córdova, with development assistance from
 ChatGPT (OpenAI). Copyright (c) 2026 J. L. Córdova. MIT License.
 
 Explicit node execution may configure or clear its own shared persistent cache
-domain. Default inherit uses current server policy, initially environment-
-defined. Zero limits or disabled retention leave eligible automatic preparation
+domain. Default inherit uses current server policy, initially 32 entries and
+256 MiB. Zero limits or disabled retention leave eligible automatic preparation
 and runtime fallback available.
 
 ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
@@ -32,7 +32,7 @@ def cache_control_inputs(domain: str):
                 "tooltip": (
                     f"Apply the displayed settings to the shared CPU {domain} cache "
                     "when this node executes. Off (default) inherits the current "
-                    "server policy, initially set by the environment. Clearing is independent."
+                    "server policy, initially 32 entries and 256 MiB. Clearing is independent."
                 ),
             },
         ),

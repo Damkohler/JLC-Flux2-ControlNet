@@ -30,11 +30,9 @@ from .constants import (
     EXPECTED_FLUX2_LATENT_CHANNELS,
     EXPECTED_MASK_CHANNELS,
     PROJECT_LOG_PREFIX,
-    REQUESTS_KEY,
 )
-from .hooks import make_injection_hook_group
-from .hint_preparation import make_hint_request, prepare_hint_latent
-from .prepared_conditioning import HINT, WORKING_SET_KEY
+from .hooks import open_injection_requests
+from .hint_preparation import prepare_hint_latent
 
 
 
@@ -151,8 +149,8 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
                 offload_device=comfy.model_management.unet_offload_device(),
             )
 
-        self.extra_hooks = make_injection_hook_group()
         self.model_sampling_current = None
+        self._run_shapes = None
         self.diagnostics_enabled = True
         self._diagnostic_wrapper_seen = False
         self._diagnostic_sidebranch_logged = False
@@ -206,8 +204,14 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
         return super().inference_memory_requirements(dtype)
 
     def pre_run(self, model, percent_to_timestep_function):
-        # Native control cleanup can be skipped on an interrupted inference.
-        self.cond_hint = None
+        # ComfyUI starts a control once per conditioning entry that uses it, and
+        # gives every sampler run a new list of latent shapes.
+        shapes = getattr(model, "latent_shapes", None)
+        new_run = shapes is None or shapes is not self._run_shapes
+        self._run_shapes = shapes
+        if new_run:
+            # Native control cleanup can be skipped on an interrupted inference.
+            self._forget_prepared()
         super().pre_run(model, percent_to_timestep_function)
         self.model_sampling_current = model.model_sampling
         self._diagnostic_wrapper_seen = False
@@ -234,8 +238,33 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
                     self.timestep_percent_range[0],
                     self.timestep_percent_range[1],
                 )
+        if (
+            new_run and shapes and len(shapes) == 1 and len(shapes[0]) == 4
+            and self.strength != 0.0 and self.vae is not None and self.control_model is not None
+        ):
+            height, width = shapes[0][-2:]
+            self._prepare_before_first_step(width, height)
+
+    def _forget_prepared(self):
+        self.cond_hint = None
+
+    def _prepare_before_first_step(self, width, height):
+        """Encode now, while dynamic VRAM has not yet moved the base model to the GPU.
+
+        get_control encodes whatever is still missing, for example for a cropped
+        area. Batched hints always wait for it, because native broadcasting
+        depends on the batch of each call.
+        """
+        hint = self.cond_hint_original
+        if hint is not None and hint.ndim == 4 and hint.shape[0] == 1:
+            self._encode_hint(width, height, self.load_device, self._context_dtype())
+
+    def _context_dtype(self):
+        return self.control_model.dtype if self.manual_cast_dtype is None else self.manual_cast_dtype
 
     def cleanup(self):
+        self._run_shapes = None
+        self._forget_prepared()
         self.model_sampling_current = None
         self._diagnostic_wrapper_seen = False
         self._diagnostic_sidebranch_logged = False
@@ -258,30 +287,26 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
             latent_format=self.latent_format,
         )
 
+    def _encode_hint(self, width, height, device, dtype):
+        prepared = prepare_hint_latent(
+            **self._hint_preparation_args(width, height),
+            diagnostics=self.diagnostics_enabled,
+        )
+        # Always make a runtime-owned copy. A warm-cache hit must never expose
+        # the cache's CPU tensor to downstream mutation, even in CPU-only tests.
+        self.cond_hint = prepared.latent.to(device=device, dtype=dtype, copy=True)
+
     def _prepare_control_latent(
         self,
         x_noisy: torch.Tensor,
         batched_number: int,
         dtype: torch.dtype,
-        working_set=None,
     ) -> torch.Tensor:
         if self.cond_hint_original is None:
             raise ValueError("No control image was provided to JLC Flux2 ControlNet.")
 
         expected_h = x_noisy.shape[-2]
         expected_w = x_noisy.shape[-1]
-
-        # Native runtime hints can lose source rows as CFG groups contract.
-        # Keep that accepted history-dependent broadcasting for batched hints.
-        if (self.vae is not None and working_set is not None
-                and self.cond_hint_original.shape[0] == 1 and working_set.supports(HINT, x_noisy)):
-            request = make_hint_request(**self._hint_preparation_args(expected_w, expected_h))
-            values = working_set.copy_to(HINT, request.key, device=x_noisy.device, dtype=dtype)
-            if values is not None:
-                hint = values[0]
-                if hint.shape[0] != x_noisy.shape[0]:
-                    hint = comfy.controlnet.broadcast_image_to(hint, x_noisy.shape[0], batched_number)
-                return hint
 
         if (
             self.cond_hint is None
@@ -294,19 +319,9 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
                     "This Flux2 ControlNet needs a VAE but none was provided; "
                     "please use the JLC apply node with a VAE connection."
                 )
-            prepared = prepare_hint_latent(
-                **self._hint_preparation_args(expected_w, expected_h),
-                diagnostics=self.diagnostics_enabled,
-            )
+            self._encode_hint(expected_w, expected_h, x_noisy.device, dtype)
 
-            # Always make a runtime-owned copy. A warm-cache hit must never expose
-            # the cache's CPU tensor to downstream mutation, even in CPU-only tests.
-            self.cond_hint = prepared.latent.to(
-                device=x_noisy.device,
-                dtype=dtype,
-                copy=True,
-            )
-
+        self.cond_hint = self.cond_hint.to(device=x_noisy.device, dtype=dtype)
         if x_noisy.shape[0] != self.cond_hint.shape[0]:
             self.cond_hint = comfy.controlnet.broadcast_image_to(
                 self.cond_hint,
@@ -371,11 +386,8 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
                 "This indicates an unexpected ComfyUI lifecycle order."
             )
 
-        dtype = self.control_model.dtype
-        if self.manual_cast_dtype is not None:
-            dtype = self.manual_cast_dtype
-
-        requests = transformer_options.setdefault(REQUESTS_KEY, [])
+        dtype = self._context_dtype()
+        requests = open_injection_requests(transformer_options)
         # Defensive de-duplication in case ComfyUI revisits the same control
         # object while assembling one model invocation.
         if any(request.get("control") is self for request in requests):
@@ -389,7 +401,6 @@ class JLCFlux2Control(comfy.controlnet.ControlBase):
             x_noisy,
             batched_number,
             dtype,
-            transformer_options.get(WORKING_SET_KEY),
         )
         control_context = self._build_control_context(control_latent)
 

@@ -18,9 +18,9 @@ from collections.abc import Iterable
 
 import comfy.controlnet
 
-from .constants import CONTROL_LAYERS, PROJECT_LOG_PREFIX, REQUESTS_KEY
+from .constants import CONTROL_LAYERS, PROJECT_LOG_PREFIX
 from .control import JLCFlux2Control
-from .hooks import make_injection_hook_group
+from .hooks import open_injection_requests
 
 
 _EMPTY_CONTROL = {"input": [], "middle": [], "output": []}
@@ -56,7 +56,6 @@ class JLCFlux2ComposedControl(comfy.controlnet.ControlBase):
             child.set_previous_controlnet(None)
             child.extra_hooks = None
 
-        self.extra_hooks = make_injection_hook_group()
         self.diagnostics_enabled = bool(diagnostics_enabled)
         self._wrapper_logged = False
         self._composition_logged = False
@@ -148,7 +147,7 @@ class JLCFlux2ComposedControl(comfy.controlnet.ControlBase):
                 "Do not chain Apply nodes before or after the Composition node."
             )
 
-        requests = transformer_options.setdefault(REQUESTS_KEY, [])
+        requests = open_injection_requests(transformer_options)
         existing_ids = {id(request.get("control")) for request in requests}
 
         for slot_index, child in enumerate(self.children, start=1):

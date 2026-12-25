@@ -40,14 +40,14 @@ from .constants import (
     EXPECTED_FLUX2_LATENT_CHANNELS,
     EXPECTED_MASK_CHANNELS,
     PROJECT_LOG_PREFIX,
-    REQUESTS_KEY,
 )
 from .control import JLCFlux2Control
-from .prepared_conditioning import INPAINT, WORKING_SET_KEY
+from .hooks import open_injection_requests
 from .inpaint_context_cache import (
     INPAINT_CONTEXT_CACHE,
     make_inpaint_context_cache_key,
     prepare_inpaint_context_tensors,
+    speculative_inpaint_batch,
 )
 
 
@@ -175,9 +175,6 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
         return self
 
     def pre_run(self, model, percent_to_timestep_function):
-        self.inpaint_mask_context = None
-        self.masked_image_latent = None
-        self._inpaint_cache_key = None
         super().pre_run(model, percent_to_timestep_function)
         self._diagnostic_inpaint_logged = False
         if self.diagnostics_enabled and self.strength != 0.0:
@@ -193,10 +190,21 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
                 self.timestep_percent_range[1],
             )
 
-    def cleanup(self):
+    def _forget_prepared(self):
+        super()._forget_prepared()
         self.inpaint_mask_context = None
         self.masked_image_latent = None
         self._inpaint_cache_key = None
+
+    def _prepare_before_first_step(self, width, height):
+        super()._prepare_before_first_step(width, height)
+        if self.inpaint_mask_original is None or self.image_original is None:
+            return
+        args = self._inpaint_preparation_args(width, height)
+        if speculative_inpaint_batch(**args) is not None:
+            self._encode_inpaint_context(args)
+
+    def cleanup(self):
         self._diagnostic_inpaint_logged = False
         super().cleanup()
 
@@ -211,12 +219,54 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
             control_compression_ratio=self.compression_ratio,
         )
 
+    def _encode_inpaint_context(self, args, batched_number=1) -> str:
+        """Keep this geometry's mask context and masked source on the CPU."""
+        request = make_inpaint_context_cache_key(**args)
+        cached = INPAINT_CONTEXT_CACHE.get(
+            request,
+            diagnostics=bool(self.diagnostics_enabled),
+        )
+        if cached is not None:
+            mask_context, masked_latent = cached
+            cache_status = "shared_hit"
+        else:
+            mask_context, masked_latent = prepare_inpaint_context_tensors(
+                **args,
+                batched_number=batched_number,
+                caller_name="JLC Flux2 ControlNet In/Out-Paint Adapter",
+            )
+            inserted = INPAINT_CONTEXT_CACHE.put(
+                request,
+                mask_context,
+                masked_latent,
+                diagnostics=bool(self.diagnostics_enabled),
+            )
+            cache_status = "inline_miss_inserted" if inserted else "inline_miss_uncached"
+            if inserted:
+                stored = INPAINT_CONTEXT_CACHE.get(request, diagnostics=False)
+                if stored is not None:
+                    mask_context, masked_latent = stored
+
+        self.inpaint_mask_context = mask_context.to(
+            device="cpu",
+            dtype=torch.float32,
+            copy=(mask_context.device.type != "cpu"),
+        ).contiguous()
+        self.masked_image_latent = masked_latent.to(
+            device="cpu",
+            dtype=torch.float32,
+            copy=(masked_latent.device.type != "cpu"),
+        ).contiguous()
+        self.inpaint_mask_context.requires_grad_(False)
+        self.masked_image_latent.requires_grad_(False)
+        self._inpaint_cache_key = request.key
+        return cache_status
+
     def _prepare_inpaint_context(
         self,
         x_noisy: torch.Tensor,
         batched_number: int,
         dtype: torch.dtype,
-        working_set=None,
     ) -> tuple[torch.Tensor, torch.Tensor, tuple[float, float, float], str]:
         if self.inpaint_mask_original is None or self.image_original is None:
             raise ValueError("Flux2 inpaint control requires mask and image.")
@@ -228,77 +278,24 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
         expected_h = int(x_noisy.shape[-2])
         expected_w = int(x_noisy.shape[-1])
 
-        args = self._inpaint_preparation_args(expected_w, expected_h)
-        request = None
-        prepared = None
-        if working_set is not None and working_set.supports(INPAINT, x_noisy):
-            request = make_inpaint_context_cache_key(**args)
-            prepared = working_set.copy_to(INPAINT, request.key, device=x_noisy.device, dtype=dtype)
-
         # One control object is immutable during a sampling run. Once its local
         # CPU context has been resolved, reuse it without re-hashing source
         # tensors on every denoising step.
-        if prepared is not None:
-            mask_context, masked_latent = prepared
-            cache_status = "sampler_prepared"
-        elif (
+        if (
             self.inpaint_mask_context is not None
             and self.masked_image_latent is not None
             and self._inpaint_cache_key is not None
             and self.inpaint_mask_context.shape[-2:] == (expected_h, expected_w)
             and self.masked_image_latent.shape[-2:] == (expected_h, expected_w)
         ):
-            mask_context = self.inpaint_mask_context
-            masked_latent = self.masked_image_latent
             cache_status = "local_reuse"
         else:
-            if request is None:
-                request = make_inpaint_context_cache_key(**args)
-
-            cached = INPAINT_CONTEXT_CACHE.get(
-                request,
-                diagnostics=bool(self.diagnostics_enabled),
+            cache_status = self._encode_inpaint_context(
+                self._inpaint_preparation_args(expected_w, expected_h), batched_number
             )
-            if cached is not None:
-                mask_context, masked_latent = cached
-                cache_status = "shared_hit"
-            else:
-                mask_context, masked_latent = prepare_inpaint_context_tensors(
-                    **args,
-                    batched_number=batched_number,
-                    caller_name="JLC Flux2 ControlNet In/Out-Paint Adapter",
-                )
-                inserted = INPAINT_CONTEXT_CACHE.put(
-                    request,
-                    mask_context,
-                    masked_latent,
-                    diagnostics=bool(self.diagnostics_enabled),
-                )
-                cache_status = "inline_miss_inserted" if inserted else "inline_miss_uncached"
-                if inserted:
-                    stored = INPAINT_CONTEXT_CACHE.get(request, diagnostics=False)
-                    if stored is not None:
-                        mask_context, masked_latent = stored
 
-            self.inpaint_mask_context = mask_context.to(
-                device="cpu",
-                dtype=torch.float32,
-                copy=(mask_context.device.type != "cpu"),
-            ).contiguous()
-            self.masked_image_latent = masked_latent.to(
-                device="cpu",
-                dtype=torch.float32,
-                copy=(masked_latent.device.type != "cpu"),
-            ).contiguous()
-            self.inpaint_mask_context.requires_grad_(False)
-            self.masked_image_latent.requires_grad_(False)
-            self._inpaint_cache_key = request.key
-            mask_context = self.inpaint_mask_context
-            masked_latent = self.masked_image_latent
-
-        if prepared is None:
-            mask_context = mask_context.to(device=x_noisy.device, dtype=dtype, copy=True)
-            masked_latent = masked_latent.to(device=x_noisy.device, dtype=dtype, copy=True)
+        mask_context = self.inpaint_mask_context.to(device=x_noisy.device, dtype=dtype, copy=True)
+        masked_latent = self.masked_image_latent.to(device=x_noisy.device, dtype=dtype, copy=True)
 
         if mask_context.shape[0] != x_noisy.shape[0]:
             mask_context = comfy.controlnet.broadcast_image_to(
@@ -396,11 +393,8 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
                 "discovery. This indicates an unexpected ComfyUI lifecycle order."
             )
 
-        dtype = self.control_model.dtype
-        if self.manual_cast_dtype is not None:
-            dtype = self.manual_cast_dtype
-
-        requests = transformer_options.setdefault(REQUESTS_KEY, [])
+        dtype = self._context_dtype()
+        requests = open_injection_requests(transformer_options)
         if any(request.get("control") is self for request in requests):
             return previous if previous is not None else {
                 "input": [],
@@ -412,13 +406,11 @@ class JLCFlux2InpaintControl(JLCFlux2Control):
             x_noisy,
             batched_number,
             dtype,
-            transformer_options.get(WORKING_SET_KEY),
         )
         mask_context, masked_latent, mask_stats, inpaint_cache_status = self._prepare_inpaint_context(
             x_noisy,
             batched_number,
             dtype,
-            transformer_options.get(WORKING_SET_KEY),
         )
         control_context = self._build_inpaint_control_context(
             control_latent,

@@ -1,12 +1,9 @@
 """Stateless, per-invocation Flux.2 ControlNet integration.
 
-No ComfyUI method or class is replaced globally. The wrapper is delivered by a
-native TransformerOptionsHook. Single controls and explicit non-recursive
-composites share the same native double-block injection seam.
-
-The native OUTER_SAMPLE and PREPARE_SAMPLING wrappers provide guarded
-invocation-local preparation before model loading where eligible. Unsupported
-configurations retain runtime fallback.
+No ComfyUI method or class is replaced globally. Each control adds the wrapper to
+the transformer options of the forward it is asked to control. Single controls
+and explicit non-recursive composites share the same native double-block
+injection seam.
 
 Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
 Concept and implementation by J. L. Córdova, with development assistance from
@@ -17,19 +14,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import logging
 from typing import Callable
 
 import torch
 
-import comfy.hooks
 import comfy.patcher_extension
 
 from .constants import (
     CONTROL_LAYERS,
     EXPECTED_FLUX2_LATENT_CHANNELS,
     EXPECTED_FLUX2_PATCH_SIZE,
-    PROJECT_LOG_PREFIX,
     REQUESTS_KEY,
     WRAPPER_KEY,
 )
@@ -319,9 +313,7 @@ def flux2_injection_wrapper(
     # matching exact-zero suffix and returns full-sequence residuals.
 
     local_options = transformer_options.copy()
-    # Claim the requests. ComfyUI installs this wrapper once per distinct hook
-    # group (several Loaders or composed controls in one sampler run), and each
-    # further copy must find nothing left to inject.
+    # Claim the requests, so that nothing further down can inject them again.
     local_options[REQUESTS_KEY] = []
     patches_replace = comfy.patcher_extension.copy_nested_dicts(
         transformer_options.get("patches_replace", {})
@@ -355,49 +347,20 @@ def flux2_injection_wrapper(
     )
 
 
-def _sampler_preparation_available():
-    extension = comfy.patcher_extension
-    if not all(hasattr(extension.WrappersMP, boundary) for boundary in (
-        "OUTER_SAMPLE", "PREPARE_SAMPLING", "SAMPLER_SAMPLE", "PREDICT_NOISE", "CALC_COND_BATCH",
-    )) or not callable(getattr(extension, "get_all_wrappers", None)):
-        return False
+def open_injection_requests(transformer_options: dict) -> list:
+    """Return this forward's request list, with the wrapper that will inject it.
 
-    from comfy import samplers
-    return (
-        isinstance(getattr(samplers, "KSAMPLER", None), type)
-        and isinstance(getattr(samplers, "KSAMPLER_NAMES", None), (list, tuple))
-        and getattr(samplers, "k_diffusion_sampling", None) is not None
-    )
-
-
-def make_injection_hook_group() -> comfy.hooks.HookGroup:
-    """Deliver stateless residual and sampler lifecycle wrappers with conditioning."""
-    transformer_dict: dict = {}
-    comfy.patcher_extension.add_wrapper_with_key(
-        comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL,
-        WRAPPER_KEY,
-        flux2_injection_wrapper,
-        transformer_dict,
-    )
-
-    wrappers = comfy.patcher_extension.WrappersMP
-    if _sampler_preparation_available():
-        from . import sampler_preparation
-
-        for boundary, wrapper in (
-            (wrappers.OUTER_SAMPLE, sampler_preparation.outer_sample),
-            (wrappers.PREPARE_SAMPLING, sampler_preparation.prepare_sampling),
-        ):
-            comfy.patcher_extension.add_wrapper_with_key(
-                boundary, sampler_preparation.WRAPPER_KEY, wrapper, transformer_dict
-            )
-
-    group = comfy.hooks.HookGroup()
-    group.add(
-        comfy.hooks.TransformerOptionsHook(
-            transformer_dict,
-            hook_scope=comfy.hooks.EnumHookScope.AllConditioning,
-        )
-    )
-    logging.debug("%s Residual-injection wrapper hook created.", PROJECT_LOG_PREFIX)
-    return group
+    ComfyUI calls get_control with the transformer options of the forward that
+    follows. A conditioning hook could deliver the wrapper too, but ComfyUI then
+    loads the base model without dynamic VRAM.
+    """
+    requests = transformer_options.get(REQUESTS_KEY)
+    if requests is None:
+        requests = transformer_options[REQUESTS_KEY] = []
+        # The nested dictionaries may be shared with other forwards.
+        wrappers = comfy.patcher_extension.copy_nested_dicts(transformer_options.get("wrappers", {}))
+        wrappers.setdefault(comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL, {})[WRAPPER_KEY] = [
+            flux2_injection_wrapper
+        ]
+        transformer_options["wrappers"] = wrappers
+    return requests

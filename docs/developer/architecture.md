@@ -159,7 +159,7 @@ Both Orchestrators optionally accept `sampling_latent` from the same sampler inp
 - Regional occurrences defer associated controls, including shared children. Only original singleton hint sources qualify for local hint staging/consumption. Non-singleton hints intentionally preserve the accepted stateful native broadcasting and persistent runtime path across CFG regrouping. Eligible inpaint context can stage independently for compatible image/mask source batches.
 - Native grouped CFG can encounter the existing singleton context versus grouped diffusion batch reference-padding error. Foreign roots may hide JLC predecessors. Distinct mixed hook groups may produce multiple diffusion-wrapper registrations. Flat composition rejects existing control, and standalone Adapter upgrading detaches predecessors. The automatic-eligibility guard does not expand inference support for arbitrary mixed graphs or batch layouts.
 
-See [composition and sampler boundaries](../guides/multi-controlnet-composition.md#composition-and-sampler-boundaries) for workflow guidance, and [Validation and Design History](validation-and-design-history.md) for qualified numerical and fallback behavior. The diagnostic environment setting `JLC_FLUX2_DISABLE_SAMPLER_PREP=1` leaves advisory and inline paths available.
+See [composition and sampler boundaries](../guides/multi-controlnet-composition.md#composition-and-sampler-boundaries) for workflow guidance, and [Validation and Design History](validation-and-design-history.md) for qualified numerical and fallback behavior.
 
 ## Stable caches
 

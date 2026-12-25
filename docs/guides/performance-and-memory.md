@@ -98,7 +98,7 @@ Useful source-verified cues (the console includes the JLC log prefix and request
 | Reference Orchestrator `diagnostics_json` | `cache_hits`, `cache_misses`, `cache_inserts`, `cache_insert_skips`, `uncached_vae_encodes`, slot omission and cache information describe upstream reference work. |
 | Explicit unified `cache_report` | `complete`, `incomplete` (raises with report) or `no_cache_required` for inactive inputs. This is a separate explicit utility contract. |
 
-A missing sampler-local message alone is inconclusive. Diagnostics may be disabled, the hook or invocation may be ineligible, or no applicable nonzero control may be discovered. A miss alone does not prove late encoding. The diagnostic start-up environment setting `JLC_FLUX2_DISABLE_SAMPLER_PREP=1` disables sampler-local timing, preserving advisory and established runtime fallback. Ordinary operation leaves it unset.
+A missing sampler-local message alone is inconclusive. Diagnostics may be disabled, the hook or invocation may be ineligible, or no applicable nonzero control may be discovered. A miss alone does not prove late encoding.
 
 ### Practical troubleshooting
 

@@ -72,7 +72,7 @@ The native sampler path requires the supported Flux2 latent format and a positiv
 | Devices | Split-device routing, such as CLIP on a separate GPU from diffusion, is compatible in qualified configurations. Native diffusion-model multigpu additional models or clones make sampler-local preparation ineligible. |
 | Strength and range | Exact zero strength skips hint staging and side-model execution. The required image remains mandatory. Nonzero branches may stage even if their timestep range never activates. |
 
-Ineligibility for automatic preparation means the established runtime path remains available for otherwise-supported inference. It does not establish support for arbitrary model, batching or mixed-control combinations. The diagnostic environment setting `JLC_FLUX2_DISABLE_SAMPLER_PREP=1` disables sampler-local timing while leaving advisory and normal runtime paths available.
+Ineligibility for automatic preparation means the established runtime path remains available for otherwise-supported inference. It does not establish support for arbitrary model, batching or mixed-control combinations.
 
 ### Unified explicit prewarm path
 

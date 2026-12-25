@@ -15,7 +15,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import logging
-import os
 from functools import partial
 
 import torch
@@ -97,7 +96,7 @@ def outer_sample(executor, noise, latent_image, sampler, *args, **kwargs):
     transformer.pop(WORKING_SET_KEY, None)
     working_set = None
     try:
-        if os.getenv("JLC_FLUX2_DISABLE_SAMPLER_PREP") != "1" and _supports_geometry(
+        if _supports_geometry(
             getattr(guider, "model_patcher", None), options, noise, latent_image,
             sampler, kwargs.get("latent_shapes")
         ):

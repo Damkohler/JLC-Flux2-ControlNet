@@ -132,7 +132,8 @@ class JLCFlux2Attention(nn.Module):
         encoder_hidden_states: Tensor,
         image_rotary_emb=None,
         attention_mask: Optional[Tensor] = None,
-    ) -> tuple[Tensor, Tensor]:
+        project_text: bool = True,
+    ) -> tuple[Tensor, Tensor | None]:
         query = self.to_q(hidden_states).unflatten(-1, (self.heads, self.head_dim))
         key = self.to_k(hidden_states).unflatten(-1, (self.heads, self.head_dim))
         value = self.to_v(hidden_states).unflatten(-1, (self.heads, self.head_dim))
@@ -167,7 +168,7 @@ class JLCFlux2Attention(nn.Module):
         ).to(query.dtype)
 
         text_len = encoder_hidden_states.shape[1]
-        text_output = self.to_add_out(output[:, :text_len])
+        text_output = self.to_add_out(output[:, :text_len]) if project_text else None
         image_output = self.to_out[1](self.to_out[0](output[:, text_len:]))
         return image_output, text_output
 
@@ -182,12 +183,16 @@ class JLCFlux2ControlTransformerBlock(nn.Module):
         eps: float,
         block_id: int,
         *,
+        updates_text: bool = True,
         operations,
         dtype,
         device,
     ):
         super().__init__()
         self.block_id = block_id
+        # Nothing reads the last block's text output. Its text query, key and
+        # value projections are still needed by the image stream.
+        self.updates_text = updates_text
 
         self.norm1 = operations.LayerNorm(
             dim, elementwise_affine=False, eps=eps, dtype=dtype, device=device
@@ -278,6 +283,7 @@ class JLCFlux2ControlTransformerBlock(nn.Module):
             text_norm,
             image_rotary_emb=image_rotary_emb,
             attention_mask=attention_mask,
+            project_text=self.updates_text,
         )
 
         if modulation_dims_img is None:
@@ -303,11 +309,12 @@ class JLCFlux2ControlTransformerBlock(nn.Module):
                 modulation_dims=modulation_dims_img,
             )
 
-        encoder_hidden_states = encoder_hidden_states + txt_gate_msa * text_attn
-        encoder_hidden_states = encoder_hidden_states + txt_gate_mlp * self.ff_context(
-            (1 + txt_scale_mlp) * self.norm2_context(encoder_hidden_states)
-            + txt_shift_mlp
-        )
+        if self.updates_text:
+            encoder_hidden_states = encoder_hidden_states + txt_gate_msa * text_attn
+            encoder_hidden_states = encoder_hidden_states + txt_gate_mlp * self.ff_context(
+                (1 + txt_scale_mlp) * self.norm2_context(encoder_hidden_states)
+                + txt_shift_mlp
+            )
 
         return encoder_hidden_states, c, self.after_proj(c)
 
@@ -352,6 +359,7 @@ class JLCFlux2ControlModel(nn.Module):
                     mlp_ratio,
                     eps,
                     block_id=index,
+                    updates_text=index < num_blocks - 1,
                     operations=operations,
                     dtype=dtype,
                     device=device,

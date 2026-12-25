@@ -236,13 +236,10 @@ class JLCFlux2ControlTransformerBlock(nn.Module):
         image_rotary_emb=None,
         attention_mask: Optional[Tensor] = None,
         modulation_dims_img: list[tuple[int, int, int]] | None = None,
-    ) -> tuple[Tensor, Tensor]:
+    ) -> tuple[Tensor, Tensor, Tensor]:
+        """Return the updated text state, control state and this block's residual."""
         if self.block_id == 0:
             c = self.before_proj(c) + x
-            accumulated = []
-        else:
-            accumulated = list(torch.unbind(c))
-            c = accumulated.pop()
 
         img_mod_msa, img_mod_mlp = temb_mod_params_img
         txt_mod_msa, txt_mod_mlp = temb_mod_params_txt
@@ -312,9 +309,7 @@ class JLCFlux2ControlTransformerBlock(nn.Module):
             + txt_shift_mlp
         )
 
-        c_skip = self.after_proj(c)
-        accumulated.extend((c_skip, c))
-        return encoder_hidden_states, torch.stack(accumulated)
+        return encoder_hidden_states, c, self.after_proj(c)
 
 
 class JLCFlux2ControlModel(nn.Module):
@@ -400,7 +395,9 @@ class JLCFlux2ControlModel(nn.Module):
             "attention_mask": attention_mask,
             "modulation_dims_img": modulation_dims_img,
         }
+        # Each residual owns its storage, so callers can release or reuse it alone.
+        residuals = []
         for block in self.control_transformer_blocks:
-            encoder_hidden_states, c = block(c, **kwargs)
-            kwargs["encoder_hidden_states"] = encoder_hidden_states
-        return list(torch.unbind(c))[:-1]
+            kwargs["encoder_hidden_states"], c, residual = block(c, **kwargs)
+            residuals.append(residual)
+        return residuals

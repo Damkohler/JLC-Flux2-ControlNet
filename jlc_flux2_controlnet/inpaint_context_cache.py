@@ -10,8 +10,8 @@ retains CUDA tensors, ControlNet residuals, sampler state, token sequences, or
 model patches.
 
 Exact image, hard-mask and canvas geometry determine static context identity.
-Batch eligibility and persistent admission are separate from invocation-local
-storage.
+Batch eligibility and persistent admission are separate from the
+values a control keeps during one run.
 
 Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
 Concept and implementation by J. L. Córdova, with development assistance from
@@ -34,7 +34,6 @@ from typing import Any, Optional
 import torch
 
 import comfy.controlnet
-import comfy.model_management
 import comfy.utils
 
 from .constants import (
@@ -42,6 +41,7 @@ from .constants import (
     EXPECTED_MASK_CHANNELS,
     PROJECT_LOG_PREFIX,
 )
+from .hint_preparation import encode_with_vae
 from .hint_latent_cache import (
     describe_latent_format_identity,
     describe_vae_identity,
@@ -260,11 +260,7 @@ def prepare_inpaint_context_tensors(
         + _NEUTRAL_MASKED_PIXEL_VALUE * (1.0 - keep_mask_image)
     )
 
-    loaded_models = comfy.model_management.loaded_models(only_currently_used=True)
-    try:
-        masked_latent = vae.encode(masked_image.movedim(1, -1))
-    finally:
-        comfy.model_management.load_models_gpu(loaded_models)
+    masked_latent = encode_with_vae(vae, masked_image.movedim(1, -1))
 
     if latent_format is not None:
         masked_latent = latent_format.process_in(masked_latent)

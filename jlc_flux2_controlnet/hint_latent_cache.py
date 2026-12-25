@@ -5,7 +5,7 @@ validated resize/crop, VAE encode, and Flux2 latent-format conversion path.
 Cached tensors are detached, contiguous CPU tensors. GPU tensors, residuals,
 per-step state, and side-model outputs are never retained here.
 
-Persistent retention is independent of invocation-local early preparation and runtime fallback.
+Persistent retention is independent of early preparation and runtime fallback.
 
 Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
 Concept and implementation by J. L. Córdova, with development assistance from

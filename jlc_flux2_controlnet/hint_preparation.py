@@ -57,6 +57,25 @@ def make_hint_request(
     )
 
 
+def encode_with_vae(vae, pixels):
+    """Encode during sampling, then restore the models that ComfyUI moved aside.
+
+    Without dynamic VRAM, ComfyUI refills all free GPU memory with weights unless
+    it is told what to leave. Sampling would then spill into shared memory, so
+    leave as much as was free before.
+    """
+    management = comfy.model_management
+    loaded_models = management.loaded_models(only_currently_used=True)
+    leave_free = max((
+        management.get_free_memory(model.load_device) - management.extra_reserved_memory()
+        for model in loaded_models if not model.is_dynamic()
+    ), default=0)
+    try:
+        return vae.encode(pixels)
+    finally:
+        management.load_models_gpu(loaded_models, memory_required=max(0, leave_free))
+
+
 def prepare_hint_latent(
     image: torch.Tensor,
     *,
@@ -107,11 +126,7 @@ def prepare_hint_latent(
 
     hint = comfy.utils.common_upscale(image, pixel_width, pixel_height, interpolation, "center")
     hint = preprocess_image(hint)
-    loaded_models = comfy.model_management.loaded_models(only_currently_used=True)
-    try:
-        hint = vae.encode(hint.movedim(1, -1))
-    finally:
-        comfy.model_management.load_models_gpu(loaded_models)
+    hint = encode_with_vae(vae, hint.movedim(1, -1))
     if latent_format is not None:
         hint = latent_format.process_in(hint)
 

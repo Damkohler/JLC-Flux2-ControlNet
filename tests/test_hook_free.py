@@ -120,6 +120,22 @@ def test_an_interrupted_run_leaves_nothing_behind(controlled, sample, events, ba
     assert torch.equal(sample(conditioning)[0], expected)
 
 
+@pytest.mark.parametrize("dynamic, left_free", [(True, 0), (False, 900)])
+def test_restoring_models_leaves_room_for_sampling(jlc, vae, monkeypatch, dynamic, left_free):
+    import types
+    import comfy.model_management as management
+
+    model = types.SimpleNamespace(load_device="gpu", is_dynamic=lambda: dynamic)
+    restored = []
+    monkeypatch.setattr(management, "loaded_models", lambda **_: [model])
+    monkeypatch.setattr(management, "get_free_memory", lambda device: 1000)
+    monkeypatch.setattr(management, "extra_reserved_memory", lambda: 100)
+    monkeypatch.setattr(management, "load_models_gpu", lambda models, memory_required: restored.append((models, memory_required)))
+
+    jlc("jlc_flux2_controlnet.hint_preparation").encode_with_vae(vae, torch.zeros(1, 64, 64, 3))
+    assert restored == [([model], left_free)]
+
+
 def test_the_wrapper_is_added_to_this_forward_only(jlc):
     import comfy.patcher_extension as pe
 

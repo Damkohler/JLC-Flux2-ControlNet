@@ -1,9 +1,8 @@
 """ComfyUI-native ControlBase lifecycle for the Flux.2 side model.
 
 Owns the native ControlBase lifecycle, lazy side-model loading, pre_run,
-timestep strength and cleanup. Eligible sampler-local hints are matched at
-runtime; persistent cache admission and inline fallback use the normal
-preparation path.
+timestep strength and cleanup. pre_run encodes the control image for the run's
+latent size; get_control encodes whatever is still missing.
 
 Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
 Concept and implementation by J. L. Córdova, with development assistance from

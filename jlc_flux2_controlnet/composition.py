@@ -1,8 +1,7 @@
 """Explicit non-recursive composition for Flux.2 ControlNet branches.
 
 Flat, ordered non-recursive child execution with shared side-model weights and
-patcher. Native injection hooks and eligible sampler-local preparation share
-the composition lifecycle.
+patcher. All children of one forward share its injection requests.
 
 Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
 Concept and implementation by J. L. Córdova, with development assistance from

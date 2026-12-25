@@ -6,16 +6,15 @@ This module keeps the 260-channel inpaint/mask-aware packing path separate from
 Shared machinery remains in the validated core:
 - lazy checkpoint materialization
 - side-model execution
-- residual injection hooks
+- residual injection
 - reference-token zero padding
 - hint-latent caching for the control image
 
 Only the specialized context construction path lives here:
     control_latent_128 + packed_keep_mask_4 + masked_source_latent_128
 
-Eligible static context may be prepared independently at sampler entry and
-reused only on an exact runtime match; otherwise inline preparation remains
-available. Model and mathematical references: docs/legal/third-party-notes.md.
+The static context is prepared before the first step when its canvas matches;
+otherwise get_control prepares it. Model and mathematical references: docs/legal/third-party-notes.md.
 
 Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
 Concept and implementation by J. L. Córdova, with development assistance from

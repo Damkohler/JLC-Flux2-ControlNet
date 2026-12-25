@@ -49,7 +49,7 @@ Stored tensors are detached contiguous CPU float32 tensors.
 
 The node is not an output node. It must be requested by a downstream setup branch. `IS_CHANGED` returns NaN so the side effect is refreshed every time that branch executes.
 
-A persistent cache miss or refusal need not prevent normal inference. The stable adapter can consume invocation-local preparation, reuse a matching persistent entry or prepare inline. See [Inpaint Context Preparation and Caching](../guides/inpaint-context-cache-experimental.md).
+A persistent cache miss or refusal need not prevent normal inference. The stable adapter can use the context prepared for the run, reuse a matching persistent entry or prepare inline. See [Inpaint Context Preparation and Caching](../guides/inpaint-context-cache-experimental.md).
 
 
 ---

@@ -2,7 +2,7 @@
 
 FLUX.2-dev plus the compact Union ControlNet side model is a demanding workload. The v1.2.0 preparation architecture preserves native ComfyUI model management and shared side-model ownership while reducing avoidable late static VAE preparation in eligible requests.
 
-**Automatic conditioning preparation and caching — no additional workflow wiring or manual cache management required.** Ordinary qualifying workflows use the existing sampler and usual inputs. Reference encoding or reuse takes place upstream in the Reference Image Orchestrator. Eligible ControlNet hints and inpaint context prepare at the native sampler boundary before native joint model loading, using the actual sampling geometry and, for an inpaint host, the final Adapter VAE.
+**Automatic conditioning preparation and caching — no additional workflow wiring or manual cache management required.** Ordinary qualifying workflows use the existing sampler and usual inputs. Reference encoding or reuse takes place upstream in the Reference Image Orchestrator. Eligible ControlNet hints and inpaint context are prepared when the sampler starts, before the first step, using the actual sampling geometry and, for an inpaint host, the final Adapter VAE.
 
 See [Automatic Conditioning Preparation and Caching](latent-caching.md) for the full eligibility, key and lifetime contract.
 
@@ -24,7 +24,7 @@ Reference images add native reference tokens to the FLUX.2 image sequence. Every
 
 ### Inpainting preparation
 
-The eligible host's packed mask and masked-source latent can be prepared in the invocation-local working set even when the persistent cache is cold. A matching persistent entry avoids repeated VAE encoding. An unavailable or unmatched local result falls back to a matching persistent entry or inline preparation, which may require a late encode. Denoising cost remains.
+The eligible host's packed mask and masked-source latent are prepared before the first step even when the persistent cache is cold. A matching persistent entry avoids repeated VAE encoding. If the size of a call differs, a matching persistent entry or inline preparation is used, which may require a late encode. Denoising cost remains.
 
 ## What the implementation optimizes
 
@@ -39,7 +39,7 @@ The eligible host's packed mask and masked-source latent can be prepared in the 
 ## Independent memory budgets
 
 - Three independent process-local persistent CPU caches (hint, reference and inpaint context) default to 32 entries and 256 MiB each, subject to their configuration. Clearing, eviction and refusal affect future persistent reuse.
-- The sampler's invocation-local working set retains independently owned detached CPU hint and context tensors with a separate 128 MiB and 64-request limit per invocation, and the same aggregate process cap including reservations. Conservative estimates may defer a request. The scope frees its payload on completion, interruption or exception.
+- Each control holds its prepared hint on the GPU, and an inpaint host also holds its mask context on the CPU, until the run ends.
 - A persistent admission refusal need not prevent a local result from serving the current sample. The optional unified explicit preparation node requires successful hits or inserts for all active requests, or a valid no-op, and reports an incomplete preparation as an error.
 
 These limits describe retained conditioning payload, not total RAM or VRAM use. Native VAE encoding, transient copies, model weights, active tensors, allocator reserves, offloading and other workflows also consume memory.
@@ -75,7 +75,7 @@ Change one dimension at a time so performance regressions can be attributed.
 
 Dynamic model offloading can make a workflow fit in limited VRAM at the cost of transfer time and system-memory pressure. The caches themselves use CPU memory and are bounded, but FLUX.2 model management can use substantially more RAM than the cache totals.
 
-Qualified split-device routing assigned CLIP and a single diffusion model to separate GPUs. Native diffusion-model multi-GPU clones or additional multigpu models disable sampler-local preparation. They are a distinct native execution configuration. Check [automatic-preparation eligibility](latent-caching.md#automatic-preparation-eligibility) and the [qualified environment](../getting-started/installation.md#comfyui-compatibility-and-qualified-environment) before interpreting memory results. An eligible path can still encounter resource exhaustion.
+Qualified split-device routing assigned CLIP and a single diffusion model to separate GPUs. Native diffusion-model multi-GPU clones or additional multigpu models are a distinct native execution configuration. Check [automatic-preparation eligibility](latent-caching.md#automatic-preparation-eligibility) and the [qualified environment](../getting-started/installation.md#comfyui-compatibility-and-qualified-environment) before interpreting memory results. An eligible path can still encounter resource exhaustion.
 
 ## Diagnostics
 
@@ -92,21 +92,20 @@ Useful source-verified cues (the console includes the JLC log prefix and request
 
 | Message or report field | Interpretation |
 |---|---|
-| `Sampler-local preparation retained %d requests (%d bytes) before native model loading.` | Format of the retained-request summary. It appears for supported invocations with diagnostic controls. Zero retained requests can reflect eligibility or capacity. |
 | `Hint-latent cache miss: encoding control image` / `Hint-latent cache hit: reused CPU latent` | Persistent-cache lookup outcome. Interpret timing relative to model-loading and denoising logs. |
-| `Inpaint-context cache hit` / `Inpaint-context cache insert skipped` | Shared cache lookup/admission outcome. Inpaint runtime reports source values `sampler_prepared`, `local_reuse`, `shared_hit`, `inline_miss_inserted` or `inline_miss_uncached`. |
+| `Inpaint-context cache hit` / `Inpaint-context cache insert skipped` | Shared cache lookup/admission outcome. Inpaint runtime reports source values `local_reuse`, `shared_hit`, `inline_miss_inserted` or `inline_miss_uncached`. |
 | Reference Orchestrator `diagnostics_json` | `cache_hits`, `cache_misses`, `cache_inserts`, `cache_insert_skips`, `uncached_vae_encodes`, slot omission and cache information describe upstream reference work. |
 | Explicit unified `cache_report` | `complete`, `incomplete` (raises with report) or `no_cache_required` for inactive inputs. This is a separate explicit utility contract. |
 
-A missing sampler-local message alone is inconclusive. Diagnostics may be disabled, the hook or invocation may be ineligible, or no applicable nonzero control may be discovered. A miss alone does not prove late encoding.
+A cache miss before the first progress update is the normal early encode.
 
 ### Practical troubleshooting
 
 | Symptom | Checks and next action |
 |---|---|
 | Missing nodes or compatible Loader checkpoint | Check import/restart, supported native APIs and the safetensors header/model folder in [Installation](../getting-started/installation.md#common-installation-problems). |
-| No automatic preparation | Confirm diagnostics and actual supported native sampler/guider, positive matching 128-channel BCHW shapes, nonzero strengths, capability and wrapper guards. Regional conditioning may defer affected controls. See [eligibility](latent-caching.md#automatic-preparation-eligibility). |
-| Persistent miss, refusal or unexpected late VAE encode | Check exact image, mask, VAE, target geometry and preprocessing contracts, cache enablement and limits, and surrounding native joint-load order. A cold or changed request, eviction, local budget refusal or mismatched runtime request can require an encode. The established path can continue when valid and resources permit. |
+| Encoding during the first step | Check for an area conditioning, a batch of hint images or a packed latent. See [eligibility](latent-caching.md#automatic-preparation-eligibility). |
+| Persistent miss, refusal or unexpected late VAE encode | Check exact image, mask, VAE, target geometry and preprocessing contracts, cache enablement and limits, and surrounding log order. A cold or changed request, eviction or mismatched runtime request can require an encode. The established path can continue when valid and resources permit. |
 | Non-singleton hint source batch | Expect the ordinary persistent/stateful native broadcasting path for batched hints. Inpaint may qualify independently. See [composition and sampler boundaries](multi-controlnet-composition.md#composition-and-sampler-boundaries). |
 | Grouped CFG or mixed-control compatibility error | Check actual source and grouped diffusion batch, reference padding and chain structure. Recognized previous-control chains differ from arbitrary mixed graphs. Prefer the established standalone/flat paths and inspect the exact error. |
 | Incorrect mask or source dimensions | Match image, mask and clean/empty FLUX.2 latent canvas via the effective Adapter VAE, with equal or singleton-compatible source batches. Follow [In/Out-Painting](in-out-painting-experimental.md#exact-canvas-requirement). |

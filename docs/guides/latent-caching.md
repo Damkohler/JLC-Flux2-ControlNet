@@ -9,14 +9,14 @@ For ordinary qualifying workflows in v1.2.0, connect the usual conditioning, VAE
 | Conditioning domain | Ordinary preparation and ownership | Persistent CPU cache |
 |---|---|---|
 | Reference images | The Reference Image Orchestrator encodes or reuses the exact upstream-prepared images while constructing conditioning, as in earlier releases. | Reference-latent cache |
-| ControlNet hints | Both Apply and both Orchestrator variants deliver the native lifecycle hooks through conditioning. Eligible hints are prepared at the sampler boundary, using actual sampling geometry, before native joint model loading. | ControlNet hint-latent cache |
-| Inpaint context | Either stable Inpaint Adapter upgrades the host control. Eligible packed mask and masked-source latent are prepared at the sampler boundary before native joint model loading, using the final Adapter VAE. | Inpaint-context cache |
+| ControlNet hints | Hints are prepared when the sampler starts, using the actual sampling geometry, before the first step. | ControlNet hint-latent cache |
+| Inpaint context | Either stable Inpaint Adapter upgrades the host control. The packed mask and masked-source latent are prepared together with the hint, using the final Adapter VAE. | Inpaint-context cache |
 
-Earlier native model discovery can already read a lazy side-model checkpoint. The timing refers to native joint model loading. Native denoising, timestep activation and residual injection continue through the established paths.
+Native denoising, timestep activation and residual injection continue through the established paths.
 
 **Preparation is speculative. Sampling is authoritative. Cache persistence is optional.**
 
-The three maintained cache backends have independent key spaces, limits, stored values and eviction policies. The unified Conditioning Cache Prep is an optional explicit utility. References are prepared upstream, and sampler-local preparation owns only eligible hints and inpaint context.
+The three maintained cache backends have independent key spaces, limits, stored values and eviction policies. The unified Conditioning Cache Prep is an optional explicit utility. References are prepared upstream, and preparation at sampler start covers only hints and inpaint context.
 
 ## What caching improves
 
@@ -37,11 +37,9 @@ The three persistent caches live in the current ComfyUI Python process. Entries 
 
 Each backend defaults to 32 entries and 256 MiB of CPU payload storage, subject to configuration. Least-recently-used entries can be evicted when limits are exceeded. The Reference Image Orchestrator's cache widgets configure the shared reference backend. These independent payload budgets do not describe total host memory.
 
-## Invocation-local conditioning preparation
+## Preparation within one sampler run
 
-A qualifying native sampler invocation owns an independent, temporary working set of detached, contiguous, unexpanded CPU tensors. Requests deduplicate by complete cache family and key. The hint retains its accepted dtype. Inpaint keeps the packed mask and masked-source latent together as float32. The working set has a separate cap of 128 MiB and 64 requests per invocation, with the same aggregate process cap including reservations. Conservative estimates may defer preparation even when the eventual tensor would fit.
-
-During sampling, the actual geometry and full request identity are checked again. Matching data is copied to the active device and dtype, then broadcast according to native rules. The owned working set is released on success, interruption or exception, including cloned-options references. A fresh invocation has its own lifetime. This storage is independent of persistent cache admission, eviction, clearing and enablement.
+Each control keeps its own prepared hint, and the inpaint host also keeps its mask context, until the run ends. Every step reuses them, even when persistent caching is disabled or refuses the entry. The actual size is checked at every step, and a new run starts without values from an earlier or interrupted one.
 
 <a name="runtime-caching-versus-explicit-prewarming"></a>
 
@@ -51,7 +49,7 @@ During sampling, the actual geometry and full request identity are checked again
 
 ### Ordinary automatic path
 
-When sampler-local staging or consumption is unavailable, the established runtime fallback uses a matching persistent entry or prepares the request inline and may insert it for future reuse. Native pre_run refreshes runtime hint and inpaint state after interruption. VAE preparation restores previously used models through normal model management. Resource or validation errors can still fail inference.
+When nothing was prepared for the actual size, the established runtime fallback uses a matching persistent entry or prepares the request inline and may insert it for future reuse. Each run starts without the values of an interrupted one. VAE preparation restores previously used models through normal model management. Resource or validation errors can still fail inference.
 
 ### Optional advisory preparation
 
@@ -59,20 +57,16 @@ Both [ControlNet Orchestrators](../nodes/controlnet-orchestrators.md) accept an 
 
 ### Automatic preparation eligibility
 
-The native sampler path requires the supported Flux2 latent format and a positive, non-nested rank-4 BCHW noise/input-latent pair of equal shape with 128 channels (one matching latent shape where supplied). It recognizes the exact native KSAMPLER class and supported native k-diffusion sampler functions. Native KSampler, KSampler Advanced and SamplerCustomAdvanced can qualify with the appropriate sampler and guider.
+Preparation before the first step needs an ordinary FLUX.2 latent, a nonzero strength and a VAE. It does not depend on the sampler, the guider or other nodes' wrappers.
 
-| Boundary | Preparation behavior |
+| Case | Preparation behavior |
 |---|---|
-| Samplers and layouts | DPM fast/adaptive closures, DDIM, UniPC and other functions outside the recognized list, nested/packed or multiple latent shapes and context windows defer to runtime. Missing native lifecycle capabilities also defer. |
-| Competing hooks | Foreign OUTER_SAMPLE or PREPARE_SAMPLING wrappers, SAMPLER_SAMPLE, PREDICT_NOISE or CALC_COND_BATCH wrappers, custom conditioning-batch functions and pre-CFG callbacks make the invocation ineligible. Existing native diffusion block replacements retain their established contract. |
-| Regions | Regional conditioning with area or set_area_to_bounds defers affected controls, including shared children seen in a regional occurrence. Actual geometry is rechecked at consumption. |
-| Hint source batches | Only original rank-4 singleton hint images qualify for local hint staging and reuse. Non-singleton hints retain the established runtime broadcasting and persistent-cache path. Inpaint may qualify independently. |
-| Inpaint source batches | Exact canvas geometry and equal or singleton-compatible positive image/mask batches are required. Invalid inputs defer and may fail normal validation. |
-| Grouped CFG and mixed controls | Native CFG grouping has existing batch/reference-padding compatibility limits. Recognized JLC roots and previous chains can be discovered. Foreign roots can hide JLC predecessors. See [composition boundaries](multi-controlnet-composition.md#composition-and-sampler-boundaries). |
-| Devices | Split-device routing, such as CLIP on a separate GPU from diffusion, is compatible in qualified configurations. Native diffusion-model multigpu additional models or clones make sampler-local preparation ineligible. |
-| Strength and range | Exact zero strength skips hint staging and side-model execution. The required image remains mandatory. Nonzero branches may stage even if their timestep range never activates. |
-
-Ineligibility for automatic preparation means the established runtime path remains available for otherwise-supported inference. It does not establish support for arbitrary model, batching or mixed-control combinations.
+| Regions | An area conditioning uses a cropped size, so its image is encoded again for that size in the first step. |
+| Hint source batches | A batch of hint images is encoded in the first step, which keeps native broadcasting. Inpaint may still be prepared early. |
+| Inpaint source batches | Exact canvas geometry and equal or singleton-compatible positive image/mask batches are required. Other inputs are handled in the first step and may fail normal validation. |
+| Packed or nested latents | Encoding happens in the first step. |
+| Grouped CFG and mixed controls | Native CFG grouping has existing batch/reference-padding compatibility limits. See [composition boundaries](multi-controlnet-composition.md#composition-and-sampler-boundaries). |
+| Strength and range | Exact zero strength skips preparation and side-model execution. The required image remains mandatory. Nonzero branches are prepared even if their timestep range never activates. |
 
 ### Unified explicit prewarm path
 
@@ -202,7 +196,7 @@ For an optional explicit setup branch:
 
 ## Cache misses are safe
 
-A persistent cache miss, disabled cache, refusal or eviction need not prevent inference or invocation-local retention. Later prompts may require another encode. Explicit unified preparation instead requires every active requested entry to hit or insert, or a valid no-op. Incomplete explicit preparation raises an error with a report. A miss commonly occurs after changing:
+A persistent cache miss, disabled cache, refusal or eviction need not prevent inference or reuse within the same run. Later prompts may require another encode. Explicit unified preparation instead requires every active requested entry to hit or insert, or a valid no-op. Incomplete explicit preparation raises an error with a report. A miss commonly occurs after changing:
 
 - an image or mask;
 - output width or height;

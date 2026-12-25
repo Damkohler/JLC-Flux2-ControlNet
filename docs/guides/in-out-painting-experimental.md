@@ -13,7 +13,7 @@ Text or reference conditioning
     -> guider and sampler
 ```
 
-The sampler continues to use the validated clean or Empty Flux2 Latent. The source image latent is used as mask-aware conditioning context. Eligible host hint and context prepare automatically before native joint model loading with the final Adapter VAE. Ordinary qualifying workflows need no extra LATENT connection or dedicated preparation branch. See [Inpaint Context Preparation and Caching](inpaint-context-cache-experimental.md) for optional advisory/explicit preparation and fallback.
+The sampler continues to use the validated clean or Empty Flux2 Latent. The source image latent is used as mask-aware conditioning context. The host hint and context are prepared automatically before the first step with the final Adapter VAE. Ordinary qualifying workflows need no extra LATENT connection or dedicated preparation branch. See [Inpaint Context Preparation and Caching](inpaint-context-cache-experimental.md) for optional advisory/explicit preparation and fallback.
 
 ## Mask convention
 

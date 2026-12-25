@@ -84,7 +84,7 @@ Positive and negative entries with the same previous control share one configure
 
 ## Automatic preparation and compatibility
 
-Both Apply variants attach conditioning-delivered native lifecycle hooks. Eligible ControlNet hints prepare using actual sampling geometry before native joint model loading, independently of persistent cache admission. Existing Apply sockets are unchanged. A normal qualifying workflow needs no additional LATENT connection, separate setup branch, special sampler or manual cache operation. See [automatic preparation and caching](../guides/latent-caching.md) for eligibility, temporary storage, persistent reuse and runtime fallback.
+ControlNet hints are prepared for the actual sampling geometry before the first step, independently of persistent cache admission. Existing Apply sockets are unchanged. A normal qualifying workflow needs no additional LATENT connection, separate setup branch, special sampler or manual cache operation. See [automatic preparation and caching](../guides/latent-caching.md) for eligibility, persistent reuse and runtime fallback.
 
 Conventional Apply chaining with recognized JLC previous controls using a shared loaded side model remains supported along its established path. Foreign roots can obscure JLC predecessors from automatic discovery. An Orchestrator requires clean conditioning, and upgrading a standalone Apply with the Inpaint Adapter detaches its previous chain. Prefer the standalone Apply or flat Orchestrator pattern for an inpaint host. See [composition and sampler boundaries](../guides/multi-controlnet-composition.md#composition-and-sampler-boundaries) for regional, grouped-CFG, source-batch and mixed-chain limitations.
 

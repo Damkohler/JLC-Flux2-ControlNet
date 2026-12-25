@@ -81,7 +81,7 @@ JLC Flux2 Conditioning Cache Prep
   - Released under the **MIT License**.
 
 - Current Behavior
-  - Explicit preparation is optional. Eligible sampler-local hint/context
+  - Explicit preparation is optional. Automatic hint/context
     preparation and upstream reference encoding are normal paths; unsupported
     requests retain runtime fallback. Persistent admission is independent of
     automatic preparation.
@@ -129,7 +129,7 @@ MANIFEST = {
         "If every selected domain is inactive, the node completes as "
         "no_cache_required without touching any backend. The IMAGE output is "
         "emitted only after every active selected cache entry is confirmed ready."
-        " Explicit preparation is optional. Eligible sampler-local hint/context "
+        " Explicit preparation is optional. Automatic hint/context "
         "preparation and upstream reference encoding are normal paths; unsupported "
         "requests retain runtime fallback. Persistent admission is independent of "
         "automatic preparation."

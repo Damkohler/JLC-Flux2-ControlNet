@@ -6,7 +6,7 @@ Serialized identifier: `JLCFlux2ControlNetOrchestrator`
 
 **Status:** Stable
 
-The Orchestrator builds one flat composed control from one to four independently configured branches and attaches it to one conditioning stream. Both variants deliver native preparation hooks through conditioning. Eligible hints prepare automatically before native joint model loading using actual sampling geometry. Ordinary qualifying workflows require no extra LATENT wiring or dedicated prep branch.
+The Orchestrator builds one flat composed control from one to four independently configured branches and attaches it to one conditioning stream. Hints are prepared automatically before the first step, using the actual sampling geometry. Ordinary qualifying workflows require no extra LATENT wiring or dedicated prep branch.
 
 ### Required inputs
 

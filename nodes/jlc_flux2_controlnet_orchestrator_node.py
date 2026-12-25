@@ -557,7 +557,7 @@ class JLCFlux2ControlNetOrchestrator:
     ]
     DESCRIPTION = (
         "Composes one to four ControlNet hints into a flat shared-model control on one "
-        "conditioning input. Supports eligible sampler-local preparation, advisory "
+        "conditioning input. Supports automatic preparation, advisory "
         "sampling geometry and optional persistent hint-cache controls."
     )
 
@@ -794,7 +794,7 @@ class JLCFlux2ControlNetOrchestratorAdvanced:
     DESCRIPTION = (
         "Attaches one shared flat composition of one to four ControlNet hints to "
         "positive and negative conditioning. Supports advisory geometry, eligible "
-        "sampler-local preparation and optional persistent hint-cache controls."
+        "automatic preparation and optional persistent hint-cache controls."
     )
 
     def orchestrate(

@@ -22,7 +22,7 @@ def cache_control_inputs(domain: str):
     preparation = (
         "Active references are still encoded when needed."
         if domain == "reference-latent"
-        else "Eligible automatic sampler-local preparation and runtime fallback continue."
+        else "Automatic preparation and runtime fallback continue."
     )
     return {
         "override_cache_settings": (
@@ -71,7 +71,7 @@ def cache_control_inputs(domain: str):
                     f"With override enabled, maximum retained CPU payload in the shared "
                     f"{domain} cache in MiB (1 MiB = 1,048,576 bytes; default 256). "
                     "Zero disables retention. Other caches, GPU memory and the "
-                    "sampler-local preparation budget are independent."
+                    "prepared values of a running sampler are independent."
                 ),
             },
         ),

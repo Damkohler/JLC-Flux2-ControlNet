@@ -240,7 +240,7 @@ The original specialist nodes are deprecated and remain available for existing w
 - **JLC Flux2 Reference Latents Cache - Deprecated**
 - **JLC Flux2 Inpaint Context Cache - Deprecated**
 
-Caches are process-local and are cleared when the ComfyUI process ends or when explicitly reset. Automatic preparation retains a runtime fallback to matching persistent entries or inline preparation when sampler-local staging is unavailable.
+Caches are process-local and are cleared when the ComfyUI process ends or when explicitly reset. Automatic preparation retains a runtime fallback to matching persistent entries or inline preparation for the few cases that cannot be prepared before the first step.
 
 ---
 

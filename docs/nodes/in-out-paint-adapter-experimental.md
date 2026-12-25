@@ -76,7 +76,7 @@ The canonical input name is `image`. The earlier experimental `edit_canvas_image
 
 ## Cache integration
 
-Eligible host hints and inpaint context prepare automatically before native joint model loading with the final Adapter VAE. If the invocation-local result is unavailable, a matching persistent CPU entry or ordinary inline preparation supplies context. An inherited optional Orchestrator sampling geometry may warm the upgraded host hint and context earlier; explicit preparation is optional. See [Inpaint Context Preparation and Caching](../guides/inpaint-context-cache-experimental.md) for the full lifetime/geometry contract.
+Host hints and inpaint context are prepared automatically before the first step with the final Adapter VAE. If nothing was prepared for the actual size, a matching persistent CPU entry or ordinary inline preparation supplies context. An inherited optional Orchestrator sampling geometry may warm the upgraded host hint and context earlier; explicit preparation is optional. See [Inpaint Context Preparation and Caching](../guides/inpaint-context-cache-experimental.md) for the full lifetime/geometry contract.
 
 <a name="experimental-limitations"></a>
 

@@ -76,7 +76,7 @@ JLC Flux2 ControlNet Apply
 
 - Current Behavior
   - Standard attaches to one conditioning input; Advanced shares a configured
-    branch across positive and negative conditioning. Eligible sampler-local
+    branch across positive and negative conditioning. Automatic
     hint preparation occurs before native loading; exact runtime matching and
     inline fallback cover remaining requests.
   - SPDX-License-Identifier: MIT
@@ -100,7 +100,7 @@ MANIFEST = {
         "a stateless native-model wrapper after FLUX.2 double blocks 0, 2, 4, "
         "and 6."
         " Standard attaches to one conditioning input; Advanced shares a configured "
-        "branch across positive and negative conditioning. Eligible sampler-local "
+        "branch across positive and negative conditioning. Automatic "
         "hint preparation occurs before native loading; exact runtime matching and "
         "inline fallback cover remaining requests."
     ),

@@ -9,7 +9,7 @@ The stable Inpaint Adapter variants use static mask-aware context:
 - a packed four-channel hard inverse keep-mask context;
 - a VAE-encoded neutral-filled masked-source FLUX.2 latent.
 
-For an eligible host, the native sampler lifecycle prepares the context before native joint model loading, using actual sampling geometry and the final Adapter VAE. That VAE is also authoritative for the host hint. Matching persistent CPU entries can be reused. Invocation-local preparation may retain context for this sample even when persistent admission is refused.
+The host control prepares the context before the first sampling step, using actual sampling geometry and the final Adapter VAE. That VAE is also authoritative for the host hint. Matching persistent CPU entries can be reused. The context is kept for the whole run even when persistent admission is refused.
 
 Ordinary qualifying workflows use the adapter with the normal sampler, requiring no separate cache-preparation branch. See [automatic preparation and caching](latent-caching.md) for independent limits, lifetimes and fallback.
 
@@ -59,7 +59,7 @@ The legacy specialist outputs pass through the input image and mask for branch r
 
 ## Runtime fallback
 
-The adapter checks actual geometry and cache identity when consuming context. If an eligible invocation-local result is unavailable, a matching persistent entry or normal inline preparation supplies context. Persistent admission refusal can still allow inference; validation or resource errors may fail. See the [inpainting guide](in-out-painting-experimental.md) for visual and spatial constraints.
+The adapter checks actual geometry and cache identity when consuming context. If nothing was prepared for that geometry, a matching persistent entry or normal inline preparation supplies context. Persistent admission refusal can still allow inference; validation or resource errors may fail. See the [inpainting guide](in-out-painting-experimental.md) for visual and spatial constraints.
 
 ## What the cache does not accelerate
 

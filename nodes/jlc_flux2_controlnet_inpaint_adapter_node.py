@@ -443,7 +443,7 @@ class JLCFlux2ControlNetInpaintAdapter:
     DESCRIPTION = (
         "Adds hard-mask inpaint/outpaint context to one conditioning path and the first "
         "active ControlNet branch. Requires matching canvas geometry; eligible "
-        "sampler-local preparation and inline fallback support an independent persistent"
+        "automatic preparation and inline fallback support an independent persistent"
         " context cache."
     )
 

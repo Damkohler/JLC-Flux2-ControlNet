@@ -2,7 +2,7 @@
 
 # Explicit Conditioning Cache Preparation
 
-Reference images are prepared upstream by the Reference Image Orchestrator, and eligible hint and inpaint requests are prepared automatically at the sampler boundary before native joint model loading. See [automatic conditioning preparation and caching](../guides/latent-caching.md).
+Reference images are prepared upstream by the Reference Image Orchestrator, and hint and inpaint requests are prepared automatically before the first sampling step. See [automatic conditioning preparation and caching](../guides/latent-caching.md).
 
 The maintained **JLC Flux2 Conditioning Cache Prep** is an optional explicit interface to the three independent persistent CPU backends. It can be useful for diagnostics, explicit prewarming or otherwise-supported workflows outside automatic eligibility. The three original specialized preparation nodes are deprecated, remain registered and functional, and retain their maintained backends. Existing functioning setup branches can retain their wiring.
 

@@ -63,11 +63,9 @@ Core runtime modules.
 | `constants.py` | Shared channel, block, hook, and log constants. |
 | `loader.py` | Deferred checkpoint inspection and model-patcher construction. |
 | `model.py` | Compact FLUX.2 ControlNet side-model implementation. |
-| `control.py` | Stable `ControlBase` lifecycle and ordinary 260-channel context. |
+| `control.py` | Stable `ControlBase` lifecycle, early hint preparation and ordinary 260-channel context. |
 | `composition.py` | Flat non-recursive composed-control owner. |
-| `hooks.py` | Conditioning-delivered native hooks and local diffusion-forward residual injection. |
-| `sampler_preparation.py` | Stateless native sampler wrappers, eligibility, discovery and hint/context staging before native joint model loading. |
-| `prepared_conditioning.py` | Invocation-owned independent CPU storage, request keys, reservation limits, copies and cleanup. |
+| `hooks.py` | Injector delivery and local diffusion-forward residual injection. |
 | `hint_preparation.py` | Shared key construction, static hint preprocessing/encoding and cache-admission interface for runtime, automatic, advisory and explicit callers. |
 | `conditioning_cache_prep_helpers.py` | Domain-specific shared explicit preparation and report helpers used by preparation nodes. |
 | `hint_latent_cache.py` | Stable control-hint CPU cache. |
@@ -111,11 +109,12 @@ Source-side regression tests use the native ComfyUI utilities with isolated fixt
 |---|---|
 | `test_hint_preparation.py` | Shared hint preparation, cache identity, admission and runtime behavior. |
 | `test_sampling_geometry.py` | Advisory geometry, cache warming, Adapter VAE and fallback. |
-| `test_sampler_preparation.py` | Native hook lifecycle, invocation ownership, capacity, identity and cleanup. |
 | `test_sampler_batch_compatibility.py` | Native batching/regrouping and Inpaint compatibility against accepted earlier behavior. |
 | `test_apply_sampler_qualification.py` | Both Apply variants, previous-control chains and supported native boundaries. |
 | `test_preparation_node_lifecycle.py` | Deprecated specialist registration and execution, existing outputs and cache use. |
-| `test_comfyui_alignment.py` | Single injection across distinct hook groups, checkpoint reads for active controls only and storage policy, through the real CPU sampler. Run with `COMFYUI_PATH=<checkout> pytest tests`. |
+| `test_hook_free.py` | No conditioning hooks, encoding before the first step, area sizes and interrupted runs. |
+| `test_side_branch_memory.py` | Exact residual accumulation and early release of each branch. |
+| `test_comfyui_alignment.py` | Single injection for separate Loaders and conditionings, checkpoint reads for active controls only and storage policy, through the real CPU sampler. Run with `COMFYUI_PATH=<checkout> pytest tests`. |
 | `test_conditional_save_security.py` | Output-boundary paths, links, collisions, lazy/mode/schema behavior and PNG fidelity. |
 
 The documented qualification context and limitations are in [Validation and Design History](validation-and-design-history.md).

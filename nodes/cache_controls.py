@@ -1,7 +1,7 @@
 """Shared node-level controls for independent persistent CPU cache services.
 
 Concept and implementation by J. L. Córdova, with development assistance from
-ChatGPT (OpenAI). Copyright (c) 2026 J. L. Córdova. MIT License.
+ChatGPT (OpenAI) and Claude Code (Anthropic). Copyright (c) 2026 J. L. Córdova. MIT License.
 
 Explicit node execution may configure or clear its own shared persistent cache
 domain. Default inherit uses current server policy, initially 32 entries and

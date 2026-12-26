@@ -4,7 +4,7 @@ The compact model structure and expected mask-aware/control mathematics were inf
 
 The referenced VideoX-Fun source identifies its own upstream Diffusers and Black Forest Labs references and licensing information in source headers. Users and distributors should review the current upstream repositories and model-distribution terms directly before redistributing code or model weights.
 
-Developed by **J. L. Córdova**, with research and implementation assistance from **OpenAI ChatGPT**, as credited in the [project acknowledgments](../../README.md#acknowledgments). The original [technical paper preview](../JLC_Flux2_ControlNet_Technical_Paper_preview.pdf) retains the earlier references and should be read in its historical context.
+Developed by **J. L. Córdova**, with research and implementation assistance from **OpenAI ChatGPT** and **Anthropic Claude Code**, as credited in the [project acknowledgments](../../README.md#acknowledgments). The original [technical paper preview](../JLC_Flux2_ControlNet_Technical_Paper_preview.pdf) retains the earlier references and should be read in its historical context.
 
 ## Upstream and model references
 

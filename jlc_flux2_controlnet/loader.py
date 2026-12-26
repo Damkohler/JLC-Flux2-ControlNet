@@ -55,7 +55,7 @@ JLC Flux2 ControlNet Loader Backend
 
 - Attribution & License
   - Concept and implementation by **J. L. Córdova**
-    with development assistance from **ChatGPT (OpenAI)**.
+    with development assistance from **ChatGPT (OpenAI)** and **Claude Code (Anthropic)**.
 
   - Built for interoperability with:
     https://github.com/comfyanonymous/ComfyUI
@@ -64,7 +64,7 @@ JLC Flux2 ControlNet Loader Backend
   - Released under the **MIT License**.
 
 - Current Behavior
-  - The sampler preparation wrappers leave native model loading intact. Model
+  - Automatic preparation leaves native model loading intact. Model
     and mathematical references: docs/legal/third-party-notes.md.
   - SPDX-License-Identifier: MIT
 """

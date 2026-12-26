@@ -2,7 +2,7 @@
  * Shared dynamic layout for both ControlNet Orchestrators, Reference Orchestrator and deprecated Hint/Reference prep nodes; includes native tooltip and cache-control visibility integration for applicable nodes. Complete modern input/output snapshots restore before native configuration; legacy and incomplete layouts retain reconciliation and widget migration. Adapter socket topology remains fixed.
  * Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
  * Concept and implementation by J. L. Córdova, with development assistance from
- * ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+ * ChatGPT (OpenAI) and Claude Code (Anthropic). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
  * Copyright (c) 2026 J. L. Córdova. MIT License.
  * SPDX-License-Identifier: MIT
  */

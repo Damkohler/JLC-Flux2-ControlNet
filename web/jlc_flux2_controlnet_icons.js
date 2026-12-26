@@ -2,7 +2,7 @@
  * Title overlay keyed by all thirteen public registered identifiers. Native display-name spacing reserves room for the icon.
  * Project: JLC Flux2 ControlNet (https://github.com/Damkohler/JLC-Flux2-ControlNet).
  * Concept and implementation by J. L. Córdova, with development assistance from
- * ChatGPT (OpenAI). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
+ * ChatGPT (OpenAI) and Claude Code (Anthropic). ComfyUI interoperability: https://github.com/comfyanonymous/ComfyUI.
  * Copyright (c) 2026 J. L. Córdova. MIT License.
  * SPDX-License-Identifier: MIT
  */

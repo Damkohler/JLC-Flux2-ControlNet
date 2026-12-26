@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/release-v1.2.2-blue.svg">
+  <img alt="Release" src="https://img.shields.io/badge/release-v1.3.0-blue.svg">
   <img alt="ComfyUI custom nodes" src="https://img.shields.io/badge/ComfyUI-custom%20nodes-2f80ed.svg">
   <img alt="FLUX2 ControlNet" src="https://img.shields.io/badge/FLUX2-ControlNet-6f42c1.svg">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776ab.svg">
@@ -26,6 +26,8 @@
 The project provides a conventional single-ControlNet Apply path and a **flat, non-recursive Orchestrator** for combining up to four independently configured ControlNet branches through one shared loaded side model, alongside multi-reference conditioning and mask-aware inpainting.
 
 **Version 1.2.0 introduces automatic pre-sampling conditioning preparation and caching for eligible workflows.** Ordinary Apply, Orchestrator, reference-image and inpainting workflows use their usual connections and require no separate cache-preparation branch. Optional explicit preparation remains available for advanced workflow control.
+
+**[v1.3.0](RELEASE_NOTES.md) lowers GPU memory use, most of all with several controls, and speeds up sampling with LoRAs by keeping ComfyUI's dynamic VRAM loading active.** Existing workflows need no changes. If ComfyUI can see more than one GPU, read [Pinned memory and multiple GPUs](docs/guides/performance-and-memory.md#pinned-memory-and-multiple-gpus).
 
 **[v1.2.2](RELEASE_NOTES.md) fixes controls being applied more than once in some multi-Loader and multi-Orchestrator graphs, confines Conditional Save Image to the ComfyUI output directory and removes the environment-variable settings.** Affected graphs will produce different, correctly weighted images. Workflows that saved to another folder or drive need `output_folder` changed. See the release notes.
 
@@ -400,7 +402,7 @@ This project builds on and was informed by ComfyUI's native FLUX.2 implementatio
 
 JLC Flux2 ControlNet implements its own ComfyUI-native integration and does not import those reference projects at runtime or bundle their model weights.
 
-Developed by **J. L. Córdova**, with research and implementation assistance from **OpenAI ChatGPT**.
+Developed by **J. L. Córdova**, with research and implementation assistance from **OpenAI ChatGPT** and **Anthropic Claude Code**.
 
 See [Third-Party Reference Notes](docs/legal/third-party-notes.md) for upstream references, attribution, and licensing notes.
 

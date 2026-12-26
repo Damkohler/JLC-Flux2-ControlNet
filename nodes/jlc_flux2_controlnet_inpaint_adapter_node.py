@@ -44,12 +44,12 @@ JLC Flux2 ControlNet Inpaint Adapter
 
 - Single and Composed Control Behavior
   - For a standalone Apply result, the upgraded control remains the
-    sampler-visible object and retains its native Flux2 residual-injection hook.
+    sampler-visible object and retains its native Flux2 residual injector.
 
   - For a composed control, the adapter attaches one shared inpaint context
     only to the first active child. Other active children remain ordinary
     control-only branches, and the flat composition wrapper retains ownership
-    of the single shared injection hook.
+    of the single shared residual injector.
 
   - No recursive ``previous_controlnet`` chain is created.
 
@@ -109,7 +109,7 @@ JLC Flux2 ControlNet Inpaint Adapter
 
 - Attribution and License
   - Concept and implementation by **J. L. Córdova**, with development
-    assistance from **ChatGPT (OpenAI)**.
+    assistance from **ChatGPT (OpenAI)** and **Claude Code (Anthropic)**.
 
   - Repository:
     https://github.com/Damkohler/JLC-Flux2-ControlNet

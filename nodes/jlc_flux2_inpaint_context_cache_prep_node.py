@@ -65,7 +65,7 @@ JLC Flux2 Inpaint Context Cache - Deprecated
 
 - Attribution and License
   - Concept and implementation by **J. L. Córdova**, with development
-    assistance from **ChatGPT (OpenAI)**.
+    assistance from **ChatGPT (OpenAI)** and **Claude Code (Anthropic)**.
 
   - Repository:
     https://github.com/Damkohler/JLC-Flux2-ControlNet

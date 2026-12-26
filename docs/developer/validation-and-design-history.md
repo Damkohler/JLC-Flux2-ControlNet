@@ -1,6 +1,6 @@
 # Validation and Design History
 
-This page preserves the engineering path through Release 1.0.0 and subsequent releases, then records the development and qualification of v1.2.0. Historical results and later controlled comparisons have their own configuration and scope. Reproduce tests using matched realized inputs, model representations and host revisions.
+This page preserves the engineering path through Release 1.0.0 and subsequent releases, then records the development and qualification of v1.2.0 and v1.3.0. Historical results and later controlled comparisons have their own configuration and scope. Reproduce tests using matched realized inputs, model representations and host revisions.
 
 ## 1. Native single-ControlNet baseline
 
@@ -187,6 +187,29 @@ The initial correction was qualified separately: 53 inherited CPU/lifecycle test
 ### Scope of numerical evidence
 
 The controlled comparisons were exact for the specified realized inputs, paired seeds, model/precision representation, hardware/software and observed outputs or tensor families. Cross-checkpoint, BF16/FP8, cross-hardware, future host versions and different conditioning equivalence are outside those findings. Real-world preprocessing may change inputs across queues. Capacity, unsupported invocations or a new request may require late VAE encoding. Successful computational preparation cannot guarantee visual quality. The matched C comparisons use accepted B or C-disabled matched baselines, with public v1.1.0 used in the earlier B qualification.
+
+## 13. Residual accumulation and hook-free attachment
+
+v1.3.0 reopens the frozen lifecycle to reduce GPU memory and let ComfyUI keep its dynamic VRAM loader for the base model.
+
+- **Residual accumulation.** The per-forward wrapper adds each branch's residuals to one running total per injection block and releases them. Totals are released after injection. The last side-model block no longer computes its unused text output.
+- **Hook-free attachment.** ComfyUI selects its older loader for the base model when a conditioning entry or its ControlNet carries hooks. Controls no longer carry one: `get_control` adds the wrapper to the copied transformer options of the forward it controls. This replaces the hook and the sampler-level staging of Alternative C described in section 10.
+- **Early preparation.** Hints and inpaint context are encoded in each control's `pre_run`, after native model loading and before the first step. A new sampler run is recognized by its latent-shape list. When the older loader is in use, models restored after VAE encoding leave the memory that was free before it.
+
+Automated checks run real ComfyUI sampling on CPU with small random models. Twenty-four scenarios, including inpainting, were byte-identical to v1.2.2.
+
+GPU comparisons used ComfyUI v0.50.0, PyTorch 2.12.1+cu130, an RTX 5070 Ti (16 GB), a 1360 × 2048 canvas, four references and two LoRAs, with one three-step run per case. v1.2.2 ran with `--disable-pinned-memory` and v1.3.0 with pinned memory. Seconds are the median of steps two and three.
+
+| Active controls | Seconds per step, v1.2.2 | v1.3.0 | Peak working memory, v1.2.2 | v1.3.0 |
+|---:|---:|---:|---:|---:|
+| 1 | 20.7 | 15.9 | 5.3 GiB | 4.7 GiB |
+| 2 | 21.8 | 17.0 | 6.4 GiB | 5.6 GiB |
+| 4 | 24.4 | 19.4 | 8.6 GiB | 5.6 GiB |
+| 2, inpainting | 21.9 | 17.1 | | |
+
+Peak working memory is the highest PyTorch allocation during a step and excludes base-model weights held by ComfyUI's dynamic loader. Without LoRAs, two and four controls took 15.2 and 18.2 seconds in v1.2.2, and 15.8 and 17.9 seconds in v1.3.0, with byte-identical latents. With LoRAs, full images differed by a mean of about 0.8 of 255. A maintainer acceptance session then completed four eight-step images with two and four controls in ComfyUI Desktop.
+
+Not covered: the dense BF16 checkpoint, diffusion on the RTX 3080 Ti, native multi-GPU cloning and other operating systems. A control image batch that does not match a larger diffusion batch still raises the established batch-mismatch error.
 
 ## Historical paper
 

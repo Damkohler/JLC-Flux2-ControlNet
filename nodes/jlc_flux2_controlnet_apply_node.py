@@ -65,7 +65,7 @@ JLC Flux2 ControlNet Apply
 
 - Attribution & License
   - Concept and implementation by **J. L. Córdova**
-    with development assistance from **ChatGPT (OpenAI)**.
+    with development assistance from **ChatGPT (OpenAI)** and **Claude Code (Anthropic)**.
 
   - Built for interoperability with:
     https://github.com/comfyanonymous/ComfyUI

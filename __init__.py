@@ -41,7 +41,7 @@ JLC Flux2 ControlNet
 
 - Attribution & License
   - Concept and implementation by **J. L. Córdova**
-    with development assistance from **ChatGPT (OpenAI)**.
+    with development assistance from **ChatGPT (OpenAI)** and **Claude Code (Anthropic)**.
 
   - Copyright (c) 2026 J. L. Córdova
   - Released under the **MIT License**.
